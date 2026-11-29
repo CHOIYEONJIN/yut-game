@@ -12,6 +12,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { makeThrow, stickPose } from './stickMotion.js'
 import { stickPixels } from './stickSprite.js'
+import { matPixels } from './matPixels.js'
 
 const STICK_W = 30
 const STICK_H = 120
@@ -22,6 +23,8 @@ const MAT = { x: 20, y: 16, w: 300, h: 150 } // 멍석(윷을 던지는 판) 위
 const HAND = { x: MAT.x + MAT.w / 2 - STICK_W / 2, y: MAT.y + (MAT.h - STICK_H) / 2 + 30 }
 const REST = { x: 0, y: 0, rotate: 0, pitch: 0, lift: 1, shadowX: 0, shadowY: 0 }
 const PX = 3 // 픽셀 한 칸 = 3px (가락 10칸 × 40칸 = 30 × 120)
+// 멍석 픽셀 그림 (한 번만 만들어 두고 계속 쓴다). 300 × 150px = 100칸 × 50칸
+const MAT_PIXELS = matPixels(100, 50)
 
 export default function YutSticks({ sticks, rolling, rollKey, resultLabel, rollMs = 1400, wobbleIndex = null, wobbleMs = 0 }) {
   const faces = sticks?.faces ?? [false, false, false, false]
@@ -74,11 +77,12 @@ export default function YutSticks({ sticks, rolling, rollKey, resultLabel, rollM
   return (
     <div className="yut-area">
       <svg className="yut-svg" viewBox="0 0 400 190" role="img" aria-label={rolling ? '윷을 던지는 중' : `윷 결과 ${resultLabel ?? '없음'}`}>
-        {/* 멍석: 짚으로 엮은 판. 가로줄로 엮은 느낌을 낸다 */}
-        <rect x={MAT.x} y={MAT.y} width={MAT.w} height={MAT.h} rx="10" className="mat" />
-        {Array.from({ length: 9 }, (_, i) => (
-          <line key={i} x1={MAT.x + 8} x2={MAT.x + MAT.w - 8} y1={MAT.y + 15 * (i + 1)} y2={MAT.y + 15 * (i + 1)} className="mat-weave" />
-        ))}
+        {/* 멍석: 짚으로 엮은 판 (픽셀 그림, matPixels.js) */}
+        <g className="mat" transform={`translate(${MAT.x} ${MAT.y})`}>
+          {MAT_PIXELS.map((p, n) => (
+            <rect key={n} x={p.x * PX} y={p.y * PX} width={p.w * PX} height={p.h * PX} className={p.c} />
+          ))}
+        </g>
 
         {/* 그림자: 바닥에 붙어 있고, 가락이 높이 뜰수록 옅어진다. 크기는 지금 보이는 가락 모양을 따른다 */}
         {sticks &&

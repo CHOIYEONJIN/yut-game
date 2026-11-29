@@ -365,15 +365,50 @@ button {
   overflow: visible;
 }
 
-.mat {
-  fill: #b8955a; /* 짚 색 */
-  stroke: #7a5c2e;
-  stroke-width: 3;
+/* 멍석 (픽셀 그림체) */
+.mat rect {
+  shape-rendering: crispEdges;
 }
 
-.mat-weave {
-  stroke: #9d7b45;
-  stroke-width: 2;
+.mat-outline {
+  fill: #3d2414;
+}
+
+.mat-rope {
+  fill: #8a6530; /* 새끼줄 가장자리 */
+}
+
+.mat-rope-light {
+  fill: #b08a4a;
+}
+
+.mat-line {
+  fill: #7a5a2a; /* 짚 줄 사이 틈 */
+}
+
+/* 짚 가닥 두 가지 색 (a: 밝은 짚, b: 조금 어두운 짚) */
+.mat-a {
+  fill: #cfa964;
+}
+
+.mat-a-light {
+  fill: #e0c07c;
+}
+
+.mat-a-dark {
+  fill: #b8904f;
+}
+
+.mat-b {
+  fill: #c19b57;
+}
+
+.mat-b-light {
+  fill: #d4b36e;
+}
+
+.mat-b-dark {
+  fill: #a98244;
 }
 
 /* 윷가락 그림자 */
