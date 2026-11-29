@@ -1,31 +1,80 @@
 // 윷가락이 던져져서 굴러가는 움직임 계산 (그림은 YutSticks.jsx가 그린다)
-// 가락마다 날아가는 방향, 높이, 도는 양, 뒤집히는 횟수를 무작위로 정하고,
-// 시간(t: 0 → 1)에 따라 지금 어디에 어떤 모습으로 있는지를 계산한다.
-// 마지막(t = 1)에는 반드시 서버가 정한 결과 모습으로 멈춘다.
+//
+// 화면은 멍석을 위에서 내려다본 모습이라서, 입체적인 움직임을 이렇게 흉내 낸다.
+// - 옆으로 구르기(긴 축으로 돌기): 가로 폭이 줄었다 늘었다 하며 배/등이 번갈아 보인다
+// - 재주넘기(앞뒤로 공중제비): 세로 길이가 줄었다 늘었다 하며 배/등이 번갈아 보인다
+// - 평면 회전: 바닥과 나란히 빙글 돈다
+// - 높이: 높이 뜰수록 커 보이고(lift), 그림자와 멀어진다
+//
+// 가락마다 움직임 성격(style)을 무작위로 고른다.
+// - roll(구르기): 공중에서 데굴데굴 구르고, 떨어진 뒤에도 옆으로 조금 더 구른다
+// - tumble(재주넘기): 높이 떠서 앞뒤로 공중제비를 돈다
+// - slide(미끄러지기): 낮게 날아가 바닥에서 빙글 돌며 미끄러진다
+// 시간 t(0 → 1)마다 모습을 계산하고, t = 1에는 반드시 서버가 정한 결과 면으로 제자리에 멈춘다.
 //
 // 오뚜기 장면(wobble): 결과가 등인 가락이 가끔 둥근 등으로 떨어져서(그래서 배가 보이는 채로)
 // 오뚜기처럼 좌우로 흔들리다가, 아슬아슬하게 넘어가 등이 보이며 멈춘다.
-// 이 가락은 시간의 앞 절반 동안 날고, 뒤 절반 동안 흔들리다 넘어간다.
 
-// 오뚜기 가락이 날아가는 데 쓰는 시간 비율 (나머지는 흔들리다 넘어가는 시간)
-export const WOBBLE_FLIGHT = 0.5
+export const STYLES = ['roll', 'tumble', 'slide']
 
 // 가락 하나의 움직임 정하기 (random: 0~1 사이 숫자를 주는 함수)
-export function makeThrow(random = Math.random, { wobble = false } = {}) {
+// wobble: 오뚜기 장면을 넣을지, flight: 그때 전체 시간 중 날아가는 데 쓰는 비율
+export function makeThrow(random = Math.random, { wobble = false, flight = 0.6 } = {}) {
   const pick = (min, max) => min + random() * (max - min)
+  const int = (min, max) => min + Math.floor(random() * (max - min + 1))
   const sign = () => (random() < 0.5 ? -1 : 1)
+
+  const r = random()
+  const style = r < 0.45 ? 'roll' : r < 0.75 ? 'tumble' : 'slide'
   const motion = {
-    delay: pick(0, 0.12), // 손에서 떠나는 때가 가락마다 조금씩 다르다 (전체 시간에 대한 비율)
-    startX: sign() * pick(25, 60), // 시작할 때 좌우로 얼마나 떨어져 있는지 (px)
-    startY: pick(-15, 25), // 시작할 때 위아래로 얼마나 떨어져 있는지 (px)
-    height: pick(45, 75), // 얼마나 높이 튀어 오르는지 (px)
-    spin: sign() * pick(300, 680), // 공중에서 빙글빙글 도는 양 (도)
-    flips: 3 + Math.floor(random() * 4), // 공중에서 앞뒤로 뒤집히는 횟수 (3~6번)
+    style,
+    delay: pick(0, 0.08), // 손에서 떠나는 때가 가락마다 조금씩 다르다 (전체 시간에 대한 비율)
+    jx: pick(-6, 6), // 손 안에서 가락끼리 살짝 어긋난 정도 (px)
+    jy: pick(-6, 6),
+    tilt0: pick(-12, 12), // 손 안에서 살짝 비뚤어진 각도 (도). 처음엔 가락들이 거의 나란하다
     wobble: null,
   }
+
+  if (style === 'roll') {
+    const nGround = int(1, 2) // 떨어진 뒤 더 구르는 반 바퀴 수
+    Object.assign(motion, {
+      air: 0.55, // 전체 중 공중에 있는 비율 (나머지는 바닥에서)
+      height: pick(40, 60), // 얼마나 높이 뜨는지 (px)
+      nAir: int(2, 4), // 공중에서 옆으로 구르는 반 바퀴 수
+      nGround,
+      mAir: 0, // 재주넘기 반 바퀴 수
+      lx: sign() * nGround * pick(9, 12), // 떨어지는 자리: 바닥에서 구른 만큼 옆에 떨어진다
+      ly: pick(-6, 6),
+      turns: random() < 0.3 ? sign() : 0, // 평면에서 한 바퀴 도는지 (-1, 0, 1)
+    })
+  } else if (style === 'tumble') {
+    Object.assign(motion, {
+      air: 0.7,
+      height: pick(55, 80),
+      nAir: int(0, 1),
+      nGround: 0,
+      mAir: int(2, 3),
+      lx: pick(-4, 4),
+      ly: sign() * pick(6, 12),
+      turns: random() < 0.5 ? sign() : 0,
+    })
+  } else {
+    Object.assign(motion, {
+      air: 0.45,
+      height: pick(25, 40),
+      nAir: int(1, 2),
+      nGround: 0,
+      mAir: int(0, 1),
+      lx: sign() * pick(12, 22), // 바닥에서 미끄러지는 거리
+      ly: pick(-10, 10),
+      turns: sign() * (random() < 0.3 ? 2 : 1), // 미끄러지며 빙글빙글
+    })
+  }
+
   if (wobble) {
     const dir = sign() // 어느 쪽으로 넘어가는지
     motion.wobble = {
+      flight,
       dir,
       sway: pick(0.7, 0.95), // 흔들릴 때 기우는 정도 (라디안, 약 40~55도)
       landX: -dir * 8, // 넘어가면서 옆으로 굴러갈 만큼 반대쪽에 떨어진다 (px)
@@ -34,54 +83,79 @@ export function makeThrow(random = Math.random, { wobble = false } = {}) {
   return motion
 }
 
-// 처음엔 빠르고 끝에서 천천히 멈추는 속도 / 처음엔 천천히, 끝에서 빠르게
+// 속도 곡선: easeOut = 처음엔 빠르고 끝에서 천천히 / easeIn = 처음엔 천천히, 끝에서 빠르게
 const easeOut = (x) => 1 - (1 - x) ** 3
 const easeIn = (x) => x ** 3
+const lerp = (a, b, k) => a + (b - a) * k
+const clamp01 = (x) => Math.min(1, Math.max(0, x))
 
-// t(0~1) 시점의 모습: { x, y, rotate, scaleX, flat }
+// t(0~1) 시점의 모습
+// { x, y, rotate, scaleX, scaleY, lift, flat, shadowX, shadowY }
 // - x, y, rotate: 멈출 자리에서 얼마나 떨어져 있는지 / 얼마나 더 돌아가 있는지
-// - scaleX: 가로로 얼마나 납작한지 (0에 가까우면 옆면이 보이며 뒤집히는 중)
+// - scaleX / scaleY: 가로 폭 / 세로 길이 비율 (구르기 / 재주넘기 때 줄어든다)
+// - lift: 높이 떠서 커 보이는 비율 (바닥이면 1)
 // - flat: 지금 배(평평한 면)가 보이는지
-// from: 시작 위치를 더 옮기고 싶을 때 (낙: 멍석 안에서 출발해 바깥으로 날아가도록)
+// - shadowX, shadowY: 그림자가 멈출 자리에서 얼마나 떨어져 있는지
+// from: 던지기 시작하는 곳(손 안의 묶음)이 멈출 자리에서 얼마나 떨어져 있는지
 export function stickPose(motion, t, finalFlat, from = { x: 0, y: 0 }) {
   // 오뚜기 장면은 결과가 등일 때만 할 수 있다 (배가 보이다가 등으로 넘어가므로)
-  if (motion.wobble && !finalFlat) {
-    if (t < WOBBLE_FLIGHT) {
-      // 날아가는 동안: 배가 보이는 채로, 옆으로 조금 비켜난 자리에 떨어진다
-      return flightPose(motion, t / WOBBLE_FLIGHT, true, from, motion.wobble.landX)
-    }
-    return wobblePose(motion.wobble, (t - WOBBLE_FLIGHT) / (1 - WOBBLE_FLIGHT))
+  const w = motion.wobble
+  if (w && !finalFlat) {
+    if (t < w.flight) return flyPose(motion, t / w.flight, true, from, w.landX)
+    return wobblePose(w, (t - w.flight) / (1 - w.flight))
   }
-  return flightPose(motion, t, finalFlat, from, 0)
+  return flyPose(motion, t, finalFlat, from, 0)
 }
 
-// 날아가는 모습. landX: 멈출 자리 대신 옆으로 이만큼 떨어진 곳에 내려앉는다
-function flightPose(motion, t, finalFlat, from, landX) {
-  const u = Math.min(1, Math.max(0, (t - motion.delay) / (1 - motion.delay)))
-  const e = easeOut(u)
+// 날아가서 떨어지는 모습. restX: 멈출 자리 대신 옆으로 이만큼 떨어진 곳에서 멈춘다
+function flyPose(m, t, finalFlat, from, restX) {
+  const u = clamp01((t - m.delay) / (1 - m.delay))
+  const startX = from.x + m.jx
+  const startY = from.y + m.jy
+  const landX = m.lx + restX
+  const landY = m.ly
 
-  // 위아래: 크게 한 번 튀어 올랐다가 떨어지고(0~80%), 바닥에서 한 번 작게 통 튄다(80~100%)
-  let hop
-  if (u < 0.8) {
-    const a = u / 0.8
-    hop = 4 * a * (1 - a) * motion.height
+  let gx, gy, h, roll, flip
+  if (u < m.air) {
+    // 공중: 손에서 떨어질 자리까지 날아가며 포물선으로 떴다 내려온다
+    const a = u / m.air
+    const k = easeOut(a) // 손을 떠나자마자 좌우로 빠르게 펼쳐진다
+    gx = lerp(startX, landX, k)
+    gy = lerp(startY, landY, k)
+    h = 4 * a * (1 - a) * m.height
+    roll = m.nAir * a // 옆으로 구른 반 바퀴 수
+    flip = m.mAir * a // 재주넘은 반 바퀴 수
   } else {
-    const b = (u - 0.8) / 0.2
-    hop = 4 * b * (1 - b) * motion.height * 0.12
+    // 바닥: 한 번 작게 통 튀고, 구르거나 미끄러지며 멈출 자리로 간다
+    const g = (u - m.air) / (1 - m.air)
+    const e = easeOut(g)
+    gx = lerp(landX, restX, e)
+    gy = lerp(landY, 0, e)
+    const b = g / 0.35
+    h = g < 0.35 ? 4 * b * (1 - b) * m.height * 0.12 : 0
+    roll = m.nAir + m.nGround * e
+    flip = m.mAir
   }
 
-  // 앞뒤 뒤집기: phase가 0.5, 1.5, 2.5 … 를 지날 때마다 보이는 면이 바뀐다.
-  // 끝에서 phase = flips(정수)가 되므로 마지막 면은 항상 finalFlat 면이다.
-  const phase = motion.flips * e
-  const turnsLeft = motion.flips - Math.round(phase)
-  const flat = turnsLeft % 2 === 0 ? finalFlat : !finalFlat
+  // 반 바퀴(구르기든 재주넘기든)를 지날 때마다 보이는 면이 바뀐다.
+  // 끝에서 남은 반 바퀴가 0이 되므로 마지막 면은 항상 finalFlat 면이다.
+  const total = m.nAir + m.nGround + m.mAir
+  // (구르기와 재주넘기를 합쳐서 센다. 따로 세면 둘이 같은 순간에 넘어갈 때 면이 두 번 바뀌어 안 보일 수 있다)
+  const turned = Math.round(roll + flip)
+  const flat = (total - turned) % 2 === 0 ? finalFlat : !finalFlat
 
   return {
-    x: (motion.startX + from.x) * (1 - e) + landX * e,
-    y: (motion.startY + from.y) * (1 - e) - hop,
-    rotate: motion.spin * (1 - e),
-    scaleX: Math.max(0.08, Math.abs(Math.cos(Math.PI * phase))),
+    x: gx,
+    y: gy - h,
+    // 평면 회전: 손 안의 각도(tilt0)에서 출발해 turns 바퀴 돌고 0도로 멈춘다
+    rotate: (m.tilt0 - m.turns * 360) * (1 - easeOut(u)),
+    scaleX: Math.max(0.08, Math.abs(Math.cos(Math.PI * roll))),
+    scaleY: Math.max(0.12, Math.abs(Math.cos(Math.PI * flip))),
+    lift: 1 + h / 160,
     flat,
+    // 그림자는 바닥에 있고, 높이 뜰수록 오른쪽 아래로 조금 비켜난다 (빛이 왼쪽 위에서 온다)
+    shadowX: gx + h * 0.15,
+    shadowY: gy + h * 0.1,
   }
 }
 
@@ -90,6 +164,7 @@ function flightPose(motion, t, finalFlat, from, landX) {
 function wobblePose({ dir, sway, landX }, w) {
   let tilt
   let slide = 0 // 넘어가면서 옆으로 굴러간 정도 (0 → 1)
+  let rise = 0 // 거의 옆으로 섰을 때 살짝 들리는 정도
   if (w < 0.55) {
     // 1) 좌우로 한 번 반 흔들린다 (점점 크게)
     const a = w / 0.55
@@ -100,18 +175,25 @@ function wobblePose({ dir, sway, landX }, w) {
     const lean = 0.42 * Math.PI * easeOut(Math.min(1, a * 1.6))
     tilt = dir * (lean + 0.03 * Math.sin(4 * Math.PI * a))
     slide = 0.3 * a
+    rise = 1
   } else {
     // 3) 결국 넘어가서 등이 보이며 멈춘다
     const a = (w - 0.8) / 0.2
     tilt = dir * (0.42 * Math.PI + 0.58 * Math.PI * easeIn(a))
     slide = 0.3 + 0.7 * a
+    rise = 1 - a
   }
   const side = Math.sin(tilt)
+  const x = landX * (1 - slide) + 7 * side // 기운 쪽으로 몸통이 조금 굴러간다
   return {
-    x: landX * (1 - slide) + 7 * side, // 기운 쪽으로 몸통이 조금 굴러간다
-    y: -3 * Math.abs(side) * (w < 0.55 ? 0 : 1) * (1 - Math.max(0, (w - 0.8) / 0.2)),
+    x,
+    y: -3 * Math.abs(side) * rise,
     rotate: 0,
     scaleX: Math.max(0.08, Math.abs(Math.cos(tilt))),
+    scaleY: 1,
+    lift: 1,
     flat: Math.abs(tilt) < Math.PI / 2,
+    shadowX: x,
+    shadowY: 0,
   }
 }

@@ -8,9 +8,13 @@ import QueueScreen from './ui/QueueScreen.jsx'
 import RoomScreen from './ui/RoomScreen.jsx'
 import ResultScreen from './ui/ResultScreen.jsx'
 import GameScreen from './ui/GameScreen.jsx'
+import YutTestScreen from './ui/YutTestScreen.jsx'
 
 export default function App() {
   const [identity, setIdentity] = useState(() => getIdentity())
+
+  // 개발용 윷 던지기 연습 화면: 주소 뒤에 ?yut-test
+  if (new URLSearchParams(window.location.search).has('yut-test')) return <YutTestScreen />
 
   if (!identity.name) {
     return (

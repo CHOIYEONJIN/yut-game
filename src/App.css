@@ -376,6 +376,11 @@ button {
   stroke-width: 2;
 }
 
+/* 윷가락 그림자 */
+.stick-shadow {
+  fill: #3a2a12;
+}
+
 /* 윷가락 (2D 픽셀 그림체): 네모가 흐려지지 않게 또렷하게 그린다 */
 .stick rect {
   shape-rendering: crispEdges;
@@ -643,4 +648,15 @@ button {
 
 .leave {
   margin-top: 8px;
+}
+
+/* ---------- 윷 던지기 연습 화면 (?yut-test) ---------- */
+.yut-test {
+  max-width: 520px;
+  margin: 40px auto;
+  padding: 0 16px;
+}
+
+.yut-test .panel {
+  padding: 60px 16px 16px; /* 위쪽은 가락이 튀어 오를 자리 */
 }

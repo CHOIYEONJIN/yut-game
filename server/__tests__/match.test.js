@@ -90,7 +90,7 @@ test('30초 동안 아무것도 안 하면 그 차례를 컴퓨터가 마저 두
 
 test('시간 초과로 컴퓨터가 둔 다음 차례에는 다시 본인이 둔다', () => {
   const { match } = setup()
-  vi.advanceTimersByTime(30000 + 1000 + 900 + 1000) // 시간 초과 → 컴퓨터 던지기 → 굴림 + 생각 → 이동
+  vi.advanceTimersByTime(30000 + 1000 + 1400 + 1000) // 시간 초과 → 컴퓨터 던지기 → 굴림 + 생각 → 이동
   expect(match.view().state.current).toBe(1)
   expect(match.view().auto).toBe(false)
   playTurn(match, 'b')
@@ -106,7 +106,7 @@ test('던진 직후의 시간 제한은 굴림 시간만큼 늦게 끝난다', (
   match.act('a', { type: 'throw' })
   vi.advanceTimersByTime(30000)
   expect(match.view().auto).toBe(false)
-  vi.advanceTimersByTime(900)
+  vi.advanceTimersByTime(1400)
   expect(match.view().auto).toBe(true)
 })
 
@@ -118,7 +118,7 @@ test('끊기면 바로 컴퓨터가 대신 두고, 다시 접속하면 그 차�
   match.setConnected('a', true)
   expect(match.view().seats[0].status).toBe('playing')
   expect(match.act('a', { type: 'throw' })).toBe(false) // 이 차례는 컴퓨터가 마저
-  vi.advanceTimersByTime(1000 + 900 + 1000)
+  vi.advanceTimersByTime(1000 + 1400 + 1000)
   expect(match.view().state.current).toBe(1)
   playTurn(match, 'b')
   expect(match.act('a', { type: 'throw' })).toBe(true)

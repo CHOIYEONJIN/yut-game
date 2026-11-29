@@ -22,7 +22,7 @@ export function createMatch({
   random = Math.random,
   turnMs = 30000, // 사람의 한 동작 제한 시간
   botDelayMs = 1000, // 컴퓨터가 "생각하는" 시간
-  rollMs = 900, // 윷가락이 굴러가는 시간 (화면의 ROLL_MS와 같게)
+  rollMs = 1400, // 윷가락이 굴러가는 시간 (화면의 ROLL_MS와 같게)
   emptyGraceMs = 60000, // 접속한 사람이 아무도 없을 때 게임을 남겨 두는 시간 (그사이 돌아오면 이어서 한다)
   onUpdate = () => {},
   onEnd = () => {},
