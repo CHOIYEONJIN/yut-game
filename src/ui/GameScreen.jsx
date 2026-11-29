@@ -10,8 +10,11 @@ import YutSticks from './YutSticks.jsx'
 import HomeTray from './HomeTray.jsx'
 import { useCountdown } from './useCountdown.js'
 
-// 윷가락이 굴러가는 시간 (밀리초). App.css의 stick-roll 움직임 길이, 서버의 rollMs와 맞춘다.
+// 윷가락이 굴러가는 시간 (밀리초). 서버의 rollMs와 맞춘다.
 const ROLL_MS = 900
+// 가끔(이 확률로) 결과가 등인 가락 하나가 오뚜기처럼 흔들리다 넘어가는 장면을 보여 준다.
+// 그때는 굴러가는 시간이 두 배가 된다 (화면 연출일 뿐, 결과는 서버가 이미 정했다)
+const WOBBLE_CHANCE = 0.25
 
 // props
 // - view: 서버가 보낸 게임 모습 { state, seats, auto, turnMsLeft, throwSeq }
@@ -22,6 +25,8 @@ export default function GameScreen({ view, mySeat, onAction, onLeave }) {
   const [shown, setShown] = useState(view) // 지금 화면에 그리는 모습 (굴러가는 동안은 이전 모습)
   const [rollingSticks, setRollingSticks] = useState(null) // 굴러가는 중이면 새 윷가락 모양
   const [rollKey, setRollKey] = useState(0)
+  const [wobbleIndex, setWobbleIndex] = useState(null) // 오뚜기 장면을 보여 줄 가락 번호 (없으면 null)
+  const [rollMs, setRollMs] = useState(ROLL_MS) // 이번 굴림 시간
   const [pickedPiece, setPickedPiece] = useState(null) // 고른 말 id
   const [sent, setSent] = useState(false) // 행동을 보내고 서버의 답을 기다리는 중 (두 번 누르기 방지)
 
@@ -45,14 +50,19 @@ export default function GameScreen({ view, mySeat, onAction, onLeave }) {
       const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
       if (next.throwSeq > shownRef.current.throwSeq && !reduceMotion) {
         busyRef.current = true
-        setRollingSticks(next.state.lastSticks ?? { faces: [false, false, false, false], out: [false, false, false, false] })
+        const sticks = next.state.lastSticks ?? { faces: [false, false, false, false], out: [false, false, false, false] }
+        const wobble = pickWobble(sticks)
+        const ms = wobble === null ? ROLL_MS : ROLL_MS * 2
+        setRollingSticks(sticks)
+        setWobbleIndex(wobble)
+        setRollMs(ms)
         setRollKey((k) => k + 1)
         timerRef.current = setTimeout(() => {
           busyRef.current = false
           setRollingSticks(null)
           show(next)
           pump()
-        }, ROLL_MS)
+        }, ms)
       } else {
         show(next)
         pump()
@@ -137,7 +147,8 @@ export default function GameScreen({ view, mySeat, onAction, onLeave }) {
           sticks={rollingSticks ?? state.lastSticks}
           rolling={rolling}
           rollKey={rollKey}
-          rollMs={ROLL_MS}
+          rollMs={rollMs}
+          wobbleIndex={wobbleIndex}
           resultLabel={state.lastThrow ? RESULT_LABELS[state.lastThrow] : null}
         />
 
@@ -194,4 +205,11 @@ export default function GameScreen({ view, mySeat, onAction, onLeave }) {
       </aside>
     </div>
   )
+}
+
+// 오뚜기 장면을 보여 줄 가락 고르기: 가끔(WOBBLE_CHANCE), 멍석 위에서 등이 보이는 가락 중 하나
+function pickWobble(sticks) {
+  const candidates = sticks.faces.map((flat, i) => i).filter((i) => !sticks.faces[i] && !sticks.out[i])
+  if (candidates.length === 0 || Math.random() >= WOBBLE_CHANCE) return null
+  return candidates[Math.floor(Math.random() * candidates.length)]
 }

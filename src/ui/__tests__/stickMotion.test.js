@@ -31,3 +31,26 @@ test('시작할 때는 멈출 자리에서 떨어져 있고, 공중에 떠오른
   const highest = Math.min(...Array.from({ length: 101 }, (_, i) => stickPose(motion, i / 100, true).y))
   expect(highest).toBeLessThan(-20) // 위로 (y가 작을수록 위)
 })
+
+// 오뚜기 장면: 등으로 떨어져 배가 보이는 채로 흔들리다가, 아슬아슬하게 넘어가서 등이 보이며 멈춘다
+test('오뚜기 가락은 착지 뒤 한동안 배가 보이다가, 마지막에는 등으로 넘어가 제자리에 멈춘다', () => {
+  const random = seededRandom(5)
+  for (let i = 0; i < 30; i++) {
+    const motion = makeThrow(random, { wobble: true })
+    // 착지 직후(절반 조금 지나서)에는 배가 보인다
+    expect(stickPose(motion, 0.55, false).flat).toBe(true)
+    // 끝에는 결과(등)로, 제자리에, 똑바로
+    const end = stickPose(motion, 1, false)
+    expect(end.flat).toBe(false)
+    expect(end.x).toBeCloseTo(0)
+    expect(end.y).toBeCloseTo(0)
+    expect(end.rotate).toBeCloseTo(0)
+    expect(end.scaleX).toBeCloseTo(1)
+  }
+})
+
+test('오뚜기 가락은 흔들리는 동안 좌우로 기울어진다 (납작해졌다 펴졌다 한다)', () => {
+  const motion = makeThrow(seededRandom(9), { wobble: true })
+  const widths = Array.from({ length: 41 }, (_, i) => stickPose(motion, 0.5 + i / 100, false).scaleX)
+  expect(Math.min(...widths)).toBeLessThan(0.9)
+})
