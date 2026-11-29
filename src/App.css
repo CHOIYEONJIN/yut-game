@@ -406,32 +406,43 @@ button {
   fill: #d32f2f; /* 빽도 표시 */
 }
 
-/* 배(평평한 면): 밝은 나무 */
-.px-flat {
-  fill: #d9a467;
+/* 배(평평한 면) 색: 빛을 덜 받는 쪽(0) → 많이 받는 쪽(3) */
+.px-flat-0 {
+  fill: #9e6a37;
 }
 
-.px-flat-light {
-  fill: #ebc08a;
-}
-
-.px-flat-dark {
+.px-flat-1 {
   fill: #b47c42;
 }
 
-/* 등(둥근 면): 짙은 나무 */
-.px-round {
+.px-flat-2 {
+  fill: #c99052;
+}
+
+.px-flat-3 {
+  fill: #d9a467;
+}
+
+/* 등(둥근 면) 색: 어두운 쪽(0) → 밝은 쪽(4). 둥근 면이 빛을 받는 정도에 따라 달라져 입체로 보인다 */
+.px-round-0 {
+  fill: #4a2b12;
+}
+
+.px-round-1 {
+  fill: #66391a;
+}
+
+.px-round-2 {
+  fill: #7f4c22;
+}
+
+.px-round-3 {
   fill: #9a6233;
 }
 
-.px-round-light {
-  fill: #b27742;
+.px-round-4 {
+  fill: #b0733e;
 }
-
-.px-round-dark {
-  fill: #74451f;
-}
-
 
 .stick.idle {
   opacity: 0.45;

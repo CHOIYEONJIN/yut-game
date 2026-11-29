@@ -64,7 +64,7 @@ export function makeThrow(random = Math.random, { wobble = false, flight = 0.6 }
       height: pick(25, 40),
       nAir: int(1, 2),
       nGround: 0,
-      mAir: int(0, 1),
+      mAir: 0,
       lx: sign() * pick(12, 22), // 바닥에서 미끄러지는 거리
       ly: pick(-10, 10),
       turns: sign() * (random() < 0.3 ? 2 : 1), // 미끄러지며 빙글빙글
@@ -90,9 +90,10 @@ const lerp = (a, b, k) => a + (b - a) * k
 const clamp01 = (x) => Math.min(1, Math.max(0, x))
 
 // t(0~1) 시점의 모습
-// { x, y, rotate, scaleX, scaleY, lift, flat, shadowX, shadowY }
+// { x, y, rotate, angle, pitch, lift, flat, shadowX, shadowY }
 // - x, y, rotate: 멈출 자리에서 얼마나 떨어져 있는지 / 얼마나 더 돌아가 있는지
-// - scaleX / scaleY: 가로 폭 / 세로 길이 비율 (구르기 / 재주넘기 때 줄어든다)
+// - angle: 긴 축으로 구른 각도. 0이면 배가 정면, π면 등이 정면 (그림은 stickSprite.js)
+// - pitch: 재주넘은 각도. 0이면 누워 있음, π/2면 세워져서 짧아 보인다
 // - lift: 높이 떠서 커 보이는 비율 (바닥이면 1)
 // - flat: 지금 배(평평한 면)가 보이는지
 // - shadowX, shadowY: 그림자가 멈출 자리에서 얼마나 떨어져 있는지
@@ -137,22 +138,20 @@ function flyPose(m, t, finalFlat, from, restX) {
     flip = m.mAir
   }
 
-  // 반 바퀴(구르기든 재주넘기든)를 지날 때마다 보이는 면이 바뀐다.
-  // 끝에서 남은 반 바퀴가 0이 되므로 마지막 면은 항상 finalFlat 면이다.
+  // 구른 각도. 끝에서 결과 면(배면 0, 등이면 π)이 되도록 맞춘다.
+  // 재주넘기로 뒤집히면(반 바퀴마다) 위아래가 바뀌므로 π를 더한다. 바뀌는 순간은 가락이 세워져서 거의 안 보인다.
   const total = m.nAir + m.nGround + m.mAir
-  // (구르기와 재주넘기를 합쳐서 센다. 따로 세면 둘이 같은 순간에 넘어갈 때 면이 두 번 바뀌어 안 보일 수 있다)
-  const turned = Math.round(roll + flip)
-  const flat = (total - turned) % 2 === 0 ? finalFlat : !finalFlat
+  const angle = Math.PI * (roll + Math.round(flip) - total) + (finalFlat ? 0 : Math.PI)
 
   return {
     x: gx,
     y: gy - h,
     // 평면 회전: 손 안의 각도(tilt0)에서 출발해 turns 바퀴 돌고 0도로 멈춘다
     rotate: (m.tilt0 - m.turns * 360) * (1 - easeOut(u)),
-    scaleX: Math.max(0.08, Math.abs(Math.cos(Math.PI * roll))),
-    scaleY: Math.max(0.12, Math.abs(Math.cos(Math.PI * flip))),
+    angle,
+    pitch: Math.PI * flip,
     lift: 1 + h / 160,
-    flat,
+    flat: Math.cos(angle) > 0,
     // 그림자는 바닥에 있고, 높이 뜰수록 오른쪽 아래로 조금 비켜난다 (빛이 왼쪽 위에서 온다)
     shadowX: gx + h * 0.15,
     shadowY: gy + h * 0.1,
@@ -189,8 +188,8 @@ function wobblePose({ dir, sway, landX }, w) {
     x,
     y: -3 * Math.abs(side) * rise,
     rotate: 0,
-    scaleX: Math.max(0.08, Math.abs(Math.cos(tilt))),
-    scaleY: 1,
+    angle: tilt,
+    pitch: 0,
     lift: 1,
     flat: Math.abs(tilt) < Math.PI / 2,
     shadowX: x,

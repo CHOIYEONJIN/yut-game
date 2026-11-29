@@ -13,8 +13,8 @@ function expectRest(pose, finalFlat) {
   expect(pose.x).toBeCloseTo(0)
   expect(pose.y).toBeCloseTo(0)
   expect(pose.rotate).toBeCloseTo(0)
-  expect(pose.scaleX).toBeCloseTo(1)
-  expect(pose.scaleY).toBeCloseTo(1)
+  expect(Math.cos(pose.angle)).toBeCloseTo(finalFlat ? 1 : -1) // 배면 배가, 등이면 등이 정면
+  expect(Math.sin(pose.pitch)).toBeCloseTo(0) // 누워 있다
   expect(pose.lift).toBeCloseTo(1)
   expect(pose.shadowX).toBeCloseTo(0)
   expect(pose.shadowY).toBeCloseTo(0)
@@ -54,22 +54,22 @@ test('굴러가는 도중에는 앞뒤가 뒤집혀서 결과와 다른 면도 �
   }
 })
 
-test('구르기는 가로 폭이, 재주넘기는 세로 길이가 줄었다 늘었다 한다', () => {
+test('구르기는 옆으로 서고(각도), 재주넘기는 세워진다(길이가 짧아진다)', () => {
   const random = seededRandom(21)
   const roll = Array.from({ length: 60 }, () => makeThrow(random)).find((m) => m.style === 'roll')
   const tumble = Array.from({ length: 60 }, () => makeThrow(random)).find((m) => m.style === 'tumble')
-  expect(Math.min(...poses(roll, true).map((p) => p.scaleX))).toBeLessThan(0.3)
-  expect(Math.min(...poses(tumble, true).map((p) => p.scaleY))).toBeLessThan(0.4)
+  expect(Math.min(...poses(roll, true).map((p) => Math.abs(Math.cos(p.angle))))).toBeLessThan(0.3)
+  expect(Math.min(...poses(tumble, true).map((p) => Math.abs(Math.cos(p.pitch))))).toBeLessThan(0.4)
 })
 
 test('구르기는 바닥에 닿은 뒤에도 옆으로 굴러가다 멈춘다', () => {
   const random = seededRandom(5)
   const roll = Array.from({ length: 60 }, () => makeThrow(random)).find((m) => m.style === 'roll')
-  // 바닥에 처음 닿는 순간에는 멈출 자리에서 옆으로 떨어져 있고, 그 뒤 구르면서 가로 폭이 줄었다 는다
+  // 바닥에 처음 닿는 순간에는 멈출 자리에서 옆으로 떨어져 있고, 그 뒤 구르면서 옆으로 서는 순간이 있다
   const landT = roll.delay + roll.air * (1 - roll.delay)
   expect(Math.abs(stickPose(roll, landT, true).x)).toBeGreaterThan(8)
   const after = Array.from({ length: 50 }, (_, i) => stickPose(roll, landT + ((1 - landT) * i) / 50, true))
-  expect(Math.min(...after.map((p) => p.scaleX))).toBeLessThan(0.3)
+  expect(Math.min(...after.map((p) => Math.abs(Math.cos(p.angle))))).toBeLessThan(0.3)
 })
 
 // 오뚜기 장면: 등으로 떨어져 배가 보이는 채로 흔들리다가, 아슬아슬하게 넘어가서 등이 보이며 멈춘다
@@ -82,8 +82,8 @@ test('오뚜기 가락은 착지 뒤 한동안 배가 보이다가, 마지막에
   }
 })
 
-test('오뚜기 가락은 흔들리는 동안 좌우로 기울어진다 (납작해졌다 펴졌다 한다)', () => {
+test('오뚜기 가락은 흔들리는 동안 좌우로 기울어진다', () => {
   const motion = makeThrow(seededRandom(9), { wobble: true, flight: 0.6 })
-  const widths = Array.from({ length: 31 }, (_, i) => stickPose(motion, 0.62 + i / 100, false).scaleX)
-  expect(Math.min(...widths)).toBeLessThan(0.8)
+  const facing = Array.from({ length: 31 }, (_, i) => Math.abs(Math.cos(stickPose(motion, 0.62 + i / 100, false).angle)))
+  expect(Math.min(...facing)).toBeLessThan(0.8)
 })
