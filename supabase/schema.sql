@@ -22,3 +22,14 @@ create index if not exists game_results_user_id_idx on public.game_results (user
 -- → 화면에 들어가는 공개 키(anon key)로는 읽기·쓰기가 막히고, 게임 서버의 비밀 키(service role key)만 쓸 수 있다.
 alter table public.profiles enable row level security;
 alter table public.game_results enable row level security;
+
+-- 게임 서버(비밀 키 = service_role)만 두 표를 읽고 쓸 수 있게 허락한다.
+-- (프로젝트를 만들 때 "Grant API access to new tables automatically"를 끈 경우에 필요.
+--  공개 키(anon)와 로그인한 사용자(authenticated)에게는 허락하지 않는다)
+grant select, insert, update on public.profiles to service_role;
+grant select, insert on public.game_results to service_role;
+grant usage, select on all sequences in schema public to service_role;
+
+-- 일시정지 막기용: 3일마다 GitHub Actions가 부르는 아주 가벼운 함수 (데이터는 아무것도 읽지 않는다)
+create or replace function public.ping() returns integer language sql as $$ select 1 $$;
+grant execute on function public.ping() to anon;

@@ -14,6 +14,8 @@
    - Name: `yut-game`
    - Database Password: **Generate a password**를 누르고 어딘가에 저장해 둡니다
    - Region: **Northeast Asia (Seoul)**
+   - Data access(보이면): **Enable Data API**는 켠 채로, **Grant API access to new tables automatically**는 끈 채로,
+     **Enable RLS on new tables automatically**는 켭니다. (표 접근 허락은 2번의 SQL이 게임 서버에만 따로 해 줍니다)
 3. 1~2분 기다리면 프로젝트가 만들어집니다.
 
 ## 2. 데이터베이스 표 만들기

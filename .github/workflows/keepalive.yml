@@ -1,6 +1,6 @@
 # Supabase 무료 프로젝트는 일주일 동안 데이터베이스 사용이 없으면 일시정지된다.
 # 이를 막으려고 3일마다 데이터베이스에 가벼운 요청을 하나 보낸다.
-# (공개 키로는 보안 규칙 때문에 아무것도 읽히지 않지만, 요청 자체가 "사용"으로 기록된다)
+# (supabase/schema.sql의 ping 함수: 데이터는 읽지 않고 1을 돌려줄 뿐이다)
 name: Keep Supabase awake
 
 on:
@@ -21,4 +21,4 @@ jobs:
             echo "Supabase 설정이 아직 없어서 건너뜁니다"
             exit 0
           fi
-          curl -fsS "$URL/rest/v1/game_results?select=id&limit=1" -H "apikey: $ANON" -H "Authorization: Bearer $ANON"
+          curl -fsS -X POST "$URL/rest/v1/rpc/ping" -H "apikey: $ANON" -H "Authorization: Bearer $ANON" -H "Content-Type: application/json" -d "{}"
