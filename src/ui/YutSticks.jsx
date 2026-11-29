@@ -5,13 +5,13 @@
 // - resultLabel: 결과 글자 (예: '개', '낙')
 // - rollMs: 가락들이 날아가서 멈추기까지의 시간 (밀리초)
 // - wobbleIndex: 오뚜기처럼 흔들리다 넘어가는 장면을 보여 줄 가락 번호 (없으면 null)
-// - wobbleMs: 오뚜기 장면에 더 쓰는 시간. 그 가락은 다른 가락들과 함께 착지해 흔들리기 시작하고,
-//   다른 가락들이 멈춘 뒤에도 이만큼 더 흔들리다가 넘어가거나 돌아온다
+// - wobbleMs: 오뚜기 장면이 있을 때 전체 시간을 이만큼 늘린다.
+//   네 가락은 서로 다른 때에 떨어지고, 오뚜기 가락은 가장 먼저 떨어져 흔들리다가 마지막 가락이 멈출 즈음 결정된다
 //
 // 던지면 네 가락이 가운데 한 묶음에서 출발해 좌우로 펼쳐지듯 날아가고,
 // 가락마다 구르기 / 재주넘기 / 미끄러지기를 하다가 서버가 정한 결과 면으로 멈춘다 (움직임 계산은 stickMotion.js)
 import { useEffect, useRef, useState } from 'react'
-import { makeThrow, stickPose } from './stickMotion.js'
+import { planThrow, stickPose } from './stickMotion.js'
 import { stickPixels } from './stickSprite.js'
 import { matPixels } from './matPixels.js'
 
@@ -40,10 +40,8 @@ export default function YutSticks({ sticks, rolling, rollKey, resultLabel, rollM
   const motionsRef = useRef([])
   useEffect(() => {
     if (!rolling) return
-    motionsRef.current = faces.map((_, i) =>
-      // 오뚜기 가락은 다른 가락들이 아직 구르는 중(rollMs의 60%)에 착지해서 바로 흔들리기 시작한다
-      makeThrow(Math.random, { wobble: i === wobbleIndex, flight: (rollMs * 0.6) / totalMs }),
-    )
+    // 가락마다 떨어지는 때와 멈추는 때를 정한다 (stickMotion.js의 planThrow)
+    motionsRef.current = planThrow(faces.length, wobbleIndex)
     const start = performance.now()
     let frame = requestAnimationFrame(function tick(now) {
       const ms = now - start
@@ -62,9 +60,10 @@ export default function YutSticks({ sticks, rolling, rollKey, resultLabel, rollM
     const x = out[i] ? MAT.x + MAT.w + 22 : startX + i * (STICK_W + GAP)
     const y = out[i] ? MAT.y + 40 : MAT.y + (MAT.h - STICK_H) / 2
     const tilt = out[i] ? 28 : (i - 1.5) * 4 // 살짝 삐뚤게 놓아 손으로 던진 느낌
-    const motion = motionsRef.current[i]
-    // 오뚜기 가락은 전체 시간에 맞춰, 나머지 가락은 rollMs에 맞춰 움직인다
-    const t = Math.min(1, elapsed / (motion?.wobble ? totalMs : rollMs))
+    const plan = motionsRef.current[i]
+    const motion = plan?.motion
+    // 가락마다 자기 시간(span)에 맞춰 움직인다
+    const t = plan ? Math.min(1, elapsed / (totalMs * plan.span)) : 1
     const pose =
       rolling && motion
         ? stickPose(motion, t, flat, { x: HAND.x + (i - 1.5) * 7 - x, y: HAND.y - y })

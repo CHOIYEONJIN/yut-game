@@ -82,6 +82,41 @@ export function makeThrow(random = Math.random, { wobble = false, flight = 0.35 
   return motion
 }
 
+// 한 번 던질 때 네 가락의 계획: [{ motion, span }]
+// - span: 전체 시간 중 이 가락이 움직이는 비율 (이 시간이 지나면 멈춘다). 가장 늦은 가락은 1
+// 가락마다 떨어지는 때와 멈추는 때를 다르게 해서, 네 개가 동시에 "툭" 떨어지지 않게 한다.
+// 오뚜기 가락(wobbleIndex)은 가장 먼저 떨어져 흔들리다가, 마지막 가락이 멈출 즈음(전체 시간 끝) 결정된다.
+export const WOBBLE_LAND = 0.2 // 오뚜기 가락이 떨어지는 때 (전체 시간에 대한 비율)
+
+export function planThrow(count, wobbleIndex = null, random = Math.random) {
+  const others = Array.from({ length: count }, (_, i) => i).filter((i) => i !== wobbleIndex)
+  // 떨어지는 순서를 무작위로 섞는다
+  for (let i = others.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1))
+    ;[others[i], others[j]] = [others[j], others[i]]
+  }
+  const plan = new Array(count)
+  const k = others.length
+  const shift = wobbleIndex === null ? 0 : 0.08 // 오뚜기 가락이 먼저 떨어질 자리를 비워 둔다
+  others.forEach((i, rank) => {
+    const motion = makeThrow(random)
+    // rank번째로 떨어지고, rank번째로 멈춘다 (마지막 가락은 전체 시간이 끝날 때 멈춤)
+    const span = k === 1 ? 1 : rank === k - 1 ? 1 : 0.6 + (0.4 * rank) / (k - 1) + (random() - 0.5) * 0.04
+    const land = 0.3 + shift + 0.13 * rank + (random() - 0.5) * 0.03 // 떨어지는 때 (전체 시간에 대한 비율)
+    // 정한 때에 떨어지도록 공중에 있는 비율(air)을 맞춘다
+    motion.air = Math.min(0.9, Math.max(0.3, (land / span - motion.delay) / (1 - motion.delay)))
+    plan[i] = { motion, span }
+  })
+  if (wobbleIndex !== null) plan[wobbleIndex] = { motion: makeThrow(random, { wobble: true, flight: WOBBLE_LAND }), span: 1 }
+  return plan
+}
+
+// 계획한 가락이 처음 바닥에 닿는 때 (전체 시간에 대한 비율)
+export function landingTime({ motion, span }) {
+  if (motion.wobble) return span * motion.wobble.flight
+  return span * (motion.delay + motion.air * (1 - motion.delay))
+}
+
 // 속도 곡선: easeOut = 처음엔 빠르고 끝에서 천천히 / easeIn = 처음엔 천천히, 끝에서 빠르게
 const easeOut = (x) => 1 - (1 - x) ** 3
 const easeIn = (x) => x ** 3

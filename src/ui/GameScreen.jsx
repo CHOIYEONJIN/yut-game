@@ -14,9 +14,9 @@ import { useCountdown } from './useCountdown.js'
 const ROLL_MS = 1400
 // 가끔(이 확률로) 가락 하나가 오뚜기처럼 흔들리다 넘어갈까 말까 하는 장면을 보여 준다
 // (결과가 등이면 넘어가고, 배면 버티다 돌아온다).
-// 그때는 WOBBLE_MS만큼 더 기다린다 (화면 연출일 뿐, 결과는 서버가 이미 정했다)
+// 그때는 전체 굴림 시간을 WOBBLE_MS만큼 늘린다 (화면 연출일 뿐, 결과는 서버가 이미 정했다)
 const WOBBLE_CHANCE = 0.25
-const WOBBLE_MS = 1000
+const WOBBLE_MS = 500
 
 // props
 // - view: 서버가 보낸 게임 모습 { state, seats, auto, turnMsLeft, throwSeq }

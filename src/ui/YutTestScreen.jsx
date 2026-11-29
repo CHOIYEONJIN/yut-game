@@ -5,7 +5,7 @@ import { throwSticks, RESULT_LABELS } from '../rules/yut.js'
 import YutSticks from './YutSticks.jsx'
 
 const ROLL_MS = 1400 // 게임 화면(GameScreen.jsx)과 같은 시간
-const WOBBLE_MS = 1000
+const WOBBLE_MS = 500
 
 export default function YutTestScreen() {
   const [sticks, setSticks] = useState(null)

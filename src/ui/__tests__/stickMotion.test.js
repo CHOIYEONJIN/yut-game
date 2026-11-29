@@ -1,6 +1,6 @@
 // 윷가락 굴림 움직임(stickMotion.js) 자동 검사
 import { test, expect } from 'vitest'
-import { makeThrow, stickPose, STYLES } from '../stickMotion.js'
+import { makeThrow, stickPose, STYLES, planThrow, landingTime } from '../stickMotion.js'
 import { seededRandom } from '../../rules/__tests__/helpers.js'
 
 // 0~1 사이를 n칸으로 나눠 모습을 모은다
@@ -108,4 +108,29 @@ test('흔들리는 동안 좌우 양쪽으로 기운다', () => {
   const angles = Array.from({ length: 101 }, (_, k) => stickPose(motion, FLIGHT + ((1 - FLIGHT) * k) / 100, true).angle)
   expect(Math.min(...angles)).toBeLessThan(-0.4)
   expect(Math.max(...angles)).toBeGreaterThan(0.4)
+})
+
+// 던지기 계획: 네 가락이 서로 다른 때에 떨어지고, 오뚜기 가락은 가장 먼저 떨어져 마지막 가락이 멈출 즈음 결정된다
+test('네 가락은 서로 다른 때에 떨어지고, 마지막 가락은 전체 시간이 끝날 때 멈춘다', () => {
+  const random = seededRandom(13)
+  for (let n = 0; n < 30; n++) {
+    const plan = planThrow(4, null, random)
+    const lands = plan.map(landingTime).sort((a, b) => a - b)
+    for (let i = 1; i < 4; i++) expect(lands[i] - lands[i - 1]).toBeGreaterThan(0.04)
+    expect(Math.max(...plan.map((p) => p.span))).toBeCloseTo(1)
+  }
+})
+
+test('오뚜기 가락은 가장 먼저 떨어지고, 전체 시간이 끝날 때(마지막 가락과 함께) 결정된다', () => {
+  const random = seededRandom(17)
+  for (let n = 0; n < 30; n++) {
+    const w = n % 4
+    const plan = planThrow(4, w, random)
+    const lands = plan.map(landingTime)
+    const others = lands.filter((_, i) => i !== w)
+    expect(lands[w]).toBeLessThan(Math.min(...others))
+    expect(plan[w].span).toBe(1)
+    const lastOther = Math.max(...plan.filter((_, i) => i !== w).map((p) => p.span))
+    expect(lastOther).toBeGreaterThan(0.9)
+  }
 })
