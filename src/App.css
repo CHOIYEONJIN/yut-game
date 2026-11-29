@@ -824,3 +824,47 @@ button {
   color: var(--muted);
   font-size: 0.9rem;
 }
+
+/* ---------- 로그인 ---------- */
+.login-box {
+  margin-top: 24px;
+  text-align: center;
+}
+
+.login-buttons {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.login {
+  border-radius: 8px;
+  padding: 10px 18px;
+  font-size: 1rem;
+  font-weight: 700;
+  border: none;
+  cursor: pointer;
+}
+
+/* 카카오 버튼: 카카오 노랑, 검은 글자 */
+.login.kakao {
+  background: #fee500;
+  color: rgba(0, 0, 0, 0.85);
+}
+
+/* 구글 버튼: 흰 바탕, 회색 테두리 */
+.login.google {
+  background: #fff;
+  color: #1f1f1f;
+  border: 1px solid #747775;
+}
+
+.login-status {
+  margin-top: 24px;
+}
+
+.chip.small {
+  padding: 2px 10px;
+  font-size: 0.9rem;
+}

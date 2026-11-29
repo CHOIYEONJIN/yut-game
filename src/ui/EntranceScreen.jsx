@@ -1,5 +1,6 @@
 // 윷놀이 방 입구: 빠른대전 / 친선대전(초대코드 발급, 초대코드 입장)
 import { useState } from 'react'
+import LoginButtons from './LoginButtons.jsx'
 
 // 서버가 보낸 에러 코드를 화면 문구로 바꾼다
 const ROOM_ERRORS = {
@@ -8,7 +9,8 @@ const ROOM_ERRORS = {
   STARTED: '이미 게임을 시작한 방이에요',
 }
 
-export default function EntranceScreen({ name, error, onQuick, onCreate, onJoin }) {
+// loggedIn: 로그인했는지, onSignIn: 로그인 버튼(로그인을 쓸 수 있을 때만), onSignOut: 로그아웃
+export default function EntranceScreen({ name, error, onQuick, onCreate, onJoin, loggedIn = false, onSignIn, onSignOut }) {
   const [friendly, setFriendly] = useState(false) // 친선대전 메뉴를 펼쳤는지
   const [code, setCode] = useState('')
 
@@ -59,6 +61,22 @@ export default function EntranceScreen({ name, error, onQuick, onCreate, onJoin 
             뒤로
           </button>
         </div>
+      )}
+      {/* 로그인 상태: 로그인했으면 로그아웃, 손님이면 로그인 권하기 (입구에서만) */}
+      {loggedIn ? (
+        <p className="hint login-status">
+          로그인됨 ·{' '}
+          <button type="button" className="chip small" onClick={onSignOut}>
+            로그아웃
+          </button>
+        </p>
+      ) : (
+        onSignIn && (
+          <div className="login-box">
+            <p className="hint">로그인하면 승률이 기록돼요</p>
+            <LoginButtons onSignIn={onSignIn} />
+          </div>
+        )
       )}
     </div>
   )
