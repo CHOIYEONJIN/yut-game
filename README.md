@@ -60,3 +60,12 @@ npm run dev
 - 화면이 접속할 서버 주소는 빌드할 때 `VITE_SERVER_URL`로 정합니다.
   GitHub에서는 저장소 Settings → Secrets and variables → Actions → Variables에 `VITE_SERVER_URL`을 넣습니다.
 - 서버는 환경변수 `PORT`(포트)와 `ALLOWED_ORIGIN`(접속을 허락할 화면 주소, 예: `https://choiyeonjin.github.io`)을 씁니다.
+
+## 로그인과 승률 (3단계)
+
+카카오·구글로 로그인한 사람은 승·패가 기록되고, 대기실(빠른대전 대기, 친선대전 방)에서 이름 옆에 승률이 보입니다.
+로그인하지 않은 손님도 지금처럼 플레이할 수 있습니다 (기록은 쌓이지 않음).
+
+- 설정 방법: [docs/setup-login.md](docs/setup-login.md) (Supabase, 카카오, 구글, Render, GitHub)
+- 설정이 없으면 로그인만 꺼지고 게임은 그대로 됩니다.
+- 데이터베이스 표: `supabase/schema.sql`

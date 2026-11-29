@@ -1,0 +1,24 @@
+# Supabase 무료 프로젝트는 일주일 동안 데이터베이스 사용이 없으면 일시정지된다.
+# 이를 막으려고 3일마다 데이터베이스에 가벼운 요청을 하나 보낸다.
+# (공개 키로는 보안 규칙 때문에 아무것도 읽히지 않지만, 요청 자체가 "사용"으로 기록된다)
+name: Keep Supabase awake
+
+on:
+  schedule:
+    - cron: '0 3 */3 * *' # 3일마다 (한국 시간 정오쯤)
+  workflow_dispatch: # Actions 탭에서 손으로도 돌릴 수 있다
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Supabase에 가벼운 요청 보내기
+        env:
+          URL: ${{ vars.VITE_SUPABASE_URL }}
+          ANON: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$URL" ] || [ -z "$ANON" ]; then
+            echo "Supabase 설정이 아직 없어서 건너뜁니다"
+            exit 0
+          fi
+          curl -fsS "$URL/rest/v1/game_results?select=id&limit=1" -H "apikey: $ANON" -H "Authorization: Bearer $ANON"

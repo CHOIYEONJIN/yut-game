@@ -31,6 +31,8 @@ jobs:
       - run: npm run build
         env:
           VITE_SERVER_URL: ${{ vars.VITE_SERVER_URL }} # 화면이 접속할 게임 서버 주소 (저장소 변수)
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }} # 로그인용 Supabase 주소 (없으면 로그인 꺼짐)
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }} # Supabase 공개 키 (화면에 들어가도 되는 키)
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
