@@ -756,3 +756,64 @@ button {
 .yut-test .panel {
   padding: 60px 16px 16px; /* 위쪽은 가락이 튀어 오를 자리 */
 }
+
+/* ---------- 배경: 눈 내리는 한옥 마을 ---------- */
+.village {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* 작은 픽셀 그림을 화면에 꽉 차게 늘린다. 픽셀이 흐려지지 않게 또렷하게 늘린다 */
+.village-scene {
+  position: absolute;
+  inset: 0;
+  background-color: var(--indigo);
+  background-size: cover;
+  background-position: center bottom;
+  image-rendering: pixelated;
+}
+
+/* 글자가 잘 읽히도록 위쪽을 살짝 어둡게 덮는다 */
+.village-scene::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(rgba(10, 14, 30, 0.35), rgba(10, 14, 30, 0.1) 55%, rgba(10, 14, 30, 0));
+}
+
+.snowfall {
+  position: absolute;
+  inset: 0;
+}
+
+/* 눈송이: 네모난 픽셀 눈 */
+.flake {
+  position: absolute;
+  top: -10px;
+  background: #f4f8ff;
+  animation-name: snow-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@keyframes snow-fall {
+  from {
+    transform: translate(0, -10px);
+  }
+  50% {
+    transform: translate(var(--drift), 50vh);
+  }
+  to {
+    transform: translate(0, 105vh);
+  }
+}
+
+/* 움직임 줄이기를 켠 사람에게는 눈이 내리지 않는다 */
+@media (prefers-reduced-motion: reduce) {
+  .snowfall {
+    display: none;
+  }
+}

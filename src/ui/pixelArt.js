@@ -6,7 +6,7 @@ import { POINTS, BIG_POINTS } from './boardLayout.js'
 // ---------- 공통 도우미 ----------
 
 // 칸마다 색을 칠한 뒤, 같은 줄에서 같은 색이 이어지는 칸들을 네모 하나로 합친다 (그릴 네모 수를 줄이기 위해)
-function makeCanvas(w, h) {
+export function makeCanvas(w, h) {
   const cells = Array.from({ length: h }, () => new Array(w).fill(null))
   return {
     set(x, y, paint) {
@@ -33,7 +33,7 @@ function makeCanvas(w, h) {
 }
 
 // 픽셀 동그라미 안쪽인지 (가운데에서 dx, dy만큼 떨어진 칸)
-const inCircle = (dx, dy, r) => dx * dx + dy * dy <= r * r + r * 0.8
+export const inCircle = (dx, dy, r) => dx * dx + dy * dy <= r * r + r * 0.8
 
 // 색을 밝게(amount > 0) 또는 어둡게(amount < 0) 섞는다
 export function shade(hex, amount) {
@@ -102,7 +102,7 @@ const FRAME = 4 // 나무 테두리 두께 (칸)
 const toUnit = (v) => Math.round((v - BOARD_ORIGIN) / BOARD_UNIT)
 
 // 한지 섬유 무늬를 늘 같은 자리에 찍기 위한 정해진 순서의 "무작위" 숫자
-function seeded(seed) {
+export function seeded(seed) {
   let s = seed
   return () => {
     s = (s * 1103515245 + 12345) % 2147483648
