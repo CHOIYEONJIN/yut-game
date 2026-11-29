@@ -35,16 +35,26 @@ export function createHub(io, timing = {}, store = createNullStore()) {
 
   // 대기실 모습에 사람마다 승률 정보(records, 사람 순서와 같음)를 붙인다
   const recordsOf = (playerIds) => playerIds.map((id) => people.get(id)?.record ?? null)
-  const queueView = () => ({ ...queue.view(), records: recordsOf(queue.members()) })
-
-  const queue = createQueue({
-    countdownMs,
-    onUpdate: () => {
-      const view = queueView()
-      queue.members().forEach((id) => emitTo(id, 'queue', view))
-    },
-    startMatch: (seats) => beginMatch(seats, null),
-  })
+  // 빠른대전 줄: 인원마다 하나 (2인전, 3인전, 4인전)
+  const QUEUE_SIZES = [2, 3, 4]
+  const queueView = (queue) => ({ ...queue.view(), size: queue.size, records: recordsOf(queue.members()) })
+  const queues = new Map(
+    QUEUE_SIZES.map((size) => {
+      const queue = createQueue({
+        size,
+        countdownMs,
+        onUpdate: () => {
+          const view = queueView(queue)
+          queue.members().forEach((id) => emitTo(id, 'queue', view))
+        },
+        startMatch: (seats) => beginMatch(seats, null),
+      })
+      queue.size = size
+      return [size, queue]
+    }),
+  )
+  // 이 사람이 서 있는 줄 (없으면 undefined)
+  const queueOf = (playerId) => [...queues.values()].find((q) => q.has(playerId))
 
   const rooms = createRooms({ startMatch: (code, seats) => beginMatch(seats, code) })
 
@@ -220,9 +230,9 @@ export function createHub(io, timing = {}, store = createNullStore()) {
         }
         return
       }
-      if (person.place === 'queue' && queue.has(playerId)) {
+      if (person.place === 'queue' && queueOf(playerId)) {
         moveTo(person, 'queue')
-        socket.emit('queue', queueView())
+        socket.emit('queue', queueView(queueOf(playerId)))
       } else if (person.place === 'room' && rooms.codeOf(playerId)) {
         moveTo(person, 'room')
         sendRoom(rooms.codeOf(playerId))
@@ -243,18 +253,20 @@ export function createHub(io, timing = {}, store = createNullStore()) {
       sendMe(person)
     })
 
-    on('queue:join', () => {
+    // size: 판 인원 (2, 3, 4). 이상한 값이면 4인전
+    on('queue:join', ({ size }) => {
+      const queue = queues.get(size) ?? queues.get(4)
       if (!isFree(person)) return
       moveTo(person, 'queue')
       queue.join({ playerId: person.playerId, name: person.name })
     })
     on('queue:leave', () => {
       if (person.place !== 'queue') return
-      queue.leave(person.playerId)
+      queueOf(person.playerId)?.leave(person.playerId)
       moveTo(person, 'entrance')
     })
     on('queue:bots', () => {
-      if (person.place === 'queue') queue.startWithBots(person.playerId)
+      if (person.place === 'queue') queueOf(person.playerId)?.startWithBots(person.playerId)
     })
 
     on('room:create', () => {
@@ -275,6 +287,12 @@ export function createHub(io, timing = {}, store = createNullStore()) {
       const code = rooms.leave(person.playerId)
       moveTo(person, 'entrance')
       sendRoom(code)
+    })
+    // 방장이 빈자리에 컴퓨터를 넣거나 뺀다 ({ add: true } 넣기, { add: false } 빼기)
+    on('room:bot', ({ add }) => {
+      if (person.place !== 'room') return
+      const changed = add ? rooms.addBot(person.playerId) : rooms.removeBot(person.playerId)
+      if (changed) sendRoom(rooms.codeOf(person.playerId))
     })
     on('room:start', () => {
       if (person.place === 'room') rooms.start(person.playerId)
@@ -305,7 +323,7 @@ export function createHub(io, timing = {}, store = createNullStore()) {
       if (!person || socket.data.replaced || person.socket !== socket) return
       person.socket = null
       person.offer = false
-      if (person.place === 'queue') queue.leave(person.playerId)
+      if (person.place === 'queue') queueOf(person.playerId)?.leave(person.playerId)
       if (person.place === 'room') sendRoom(rooms.leave(person.playerId))
       const entry = matches.get(person.matchId)
       if (entry) {

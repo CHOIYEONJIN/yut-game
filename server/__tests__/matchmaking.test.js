@@ -98,3 +98,41 @@ test('줄이 바뀔 때마다 onUpdate로 알린다', () => {
   queue.join(p('b'))
   expect(updates.at(-1)).toEqual({ players: ['a', 'b'], msLeft: 30000 })
 })
+
+// ---------- 인원 고르기 (2인전, 3인전) ----------
+function setupSize(size) {
+  const started = []
+  const queue = createQueue({ size, startMatch: (seats) => started.push(seats) })
+  return { queue, started }
+}
+
+test('2인전: 2명이 모이면 컴퓨터 없이 바로 2명으로 시작한다', () => {
+  const { queue, started } = setupSize(2)
+  queue.join(p('a'))
+  queue.join(p('b'))
+  expect(started.length).toBe(1)
+  expect(started[0].map((s) => s.kind)).toEqual(['human', 'human'])
+})
+
+test('3인전: 혼자 컴퓨터와 바로 하기를 누르면 컴퓨터 2명과 3명으로 시작한다', () => {
+  const { queue, started } = setupSize(3)
+  queue.join(p('a'))
+  expect(queue.startWithBots('a')).toBe(true)
+  expect(started[0].map((s) => s.name)).toEqual(['a', '컴퓨터1', '컴퓨터2'])
+})
+
+test('3인전: 2명이 모이면 30초 뒤 컴퓨터 1명만 채워 3명으로 시작한다', () => {
+  const { queue, started } = setupSize(3)
+  queue.join(p('a'))
+  queue.join(p('b'))
+  vi.advanceTimersByTime(30000)
+  expect(started[0].map((s) => s.kind)).toEqual(['human', 'human', 'bot'])
+})
+
+test('3인전: 3명이 모이면 바로 시작한다', () => {
+  const { queue, started } = setupSize(3)
+  queue.join(p('a'))
+  queue.join(p('b'))
+  queue.join(p('c'))
+  expect(started[0].map((s) => s.kind)).toEqual(['human', 'human', 'human'])
+})

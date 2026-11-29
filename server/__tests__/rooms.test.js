@@ -33,7 +33,7 @@ test('코드로 들어가면 들어온 순서대로 목록에 보인다, 소문�
   const { rooms } = setup()
   const code = rooms.create(p('a'))
   expect(rooms.join(code.toLowerCase(), p('b'))).toEqual({ ok: true })
-  expect(rooms.view(code)).toEqual({ code, players: ['a', 'b'], hostIndex: 0, started: false })
+  expect(rooms.view(code)).toEqual({ code, players: ['a', 'b'], hostIndex: 0, started: false, bots: 0 })
   expect(rooms.codeOf('b')).toBe(code)
   expect(rooms.members(code)).toEqual(['a', 'b'])
 })
@@ -79,7 +79,7 @@ test('시작 전에 방장이 나가면 다음 사람이 방장이 되고, 모�
   rooms.join(code, p('b'))
   rooms.join(code, p('c'))
   expect(rooms.leave('a')).toBe(code)
-  expect(rooms.view(code)).toEqual({ code, players: ['b', 'c'], hostIndex: 0, started: false })
+  expect(rooms.view(code)).toEqual({ code, players: ['b', 'c'], hostIndex: 0, started: false, bots: 0 })
   rooms.leave('b')
   rooms.leave('c')
   expect(rooms.view(code)).toBe(null)
@@ -101,4 +101,58 @@ test('시작한 방의 게임에서 나간 사람도 새 방을 만들고 시작
   rooms.join(z, p('a'))
   expect(rooms.leave('a')).toBe(z)
   expect(rooms.view(z).players).toEqual(['d'])
+})
+
+// ---------- 방장이 빈자리에 컴퓨터 넣기 ----------
+test('방장만 컴퓨터를 넣고 뺄 수 있고, 사람과 컴퓨터를 합쳐 4자리까지다', () => {
+  const { rooms } = setup()
+  const code = rooms.create(p('a'))
+  rooms.join(code, p('b'))
+  expect(rooms.addBot('b')).toBe(false) // 방장이 아님
+  expect(rooms.addBot('a')).toBe(true)
+  expect(rooms.addBot('a')).toBe(true)
+  expect(rooms.addBot('a')).toBe(false) // 이미 4자리
+  expect(rooms.view(code).bots).toBe(2)
+  expect(rooms.removeBot('b')).toBe(false)
+  expect(rooms.removeBot('a')).toBe(true)
+  expect(rooms.view(code).bots).toBe(1)
+})
+
+test('컴퓨터가 자리를 채운 방에 사람이 들어오면 컴퓨터 하나가 빠진다', () => {
+  const { rooms } = setup()
+  const code = rooms.create(p('a'))
+  rooms.addBot('a')
+  rooms.addBot('a')
+  rooms.addBot('a')
+  expect(rooms.join(code, p('b'))).toEqual({ ok: true })
+  expect(rooms.view(code).players).toEqual(['a', 'b'])
+  expect(rooms.view(code).bots).toBe(2)
+})
+
+test('사람 4명이 차면 더 들어올 수 없다', () => {
+  const { rooms } = setup()
+  const code = rooms.create(p('a'))
+  for (const id of ['b', 'c', 'd']) rooms.join(code, p(id))
+  expect(rooms.join(code, p('e'))).toEqual({ ok: false, error: 'FULL' })
+})
+
+test('방장 혼자 + 컴퓨터 1명이면 시작할 수 있고, 넣은 컴퓨터만큼만 자리가 생긴다', () => {
+  const { rooms, started } = setup()
+  rooms.create(p('a'))
+  expect(rooms.start('a')).toBe(false) // 혼자는 시작 못 함
+  rooms.addBot('a')
+  expect(rooms.start('a')).toBe(true)
+  expect(started[0].seats.map((s) => [s.name, s.kind])).toEqual([
+    ['a', 'human'],
+    ['컴퓨터1', 'bot'],
+  ])
+})
+
+test('사람 2명 + 컴퓨터 1명이면 3명 판으로 시작한다', () => {
+  const { rooms, started } = setup()
+  const code = rooms.create(p('a'))
+  rooms.join(code, p('b'))
+  rooms.addBot('a')
+  rooms.start('a')
+  expect(started[0].seats.map((s) => s.kind)).toEqual(['human', 'human', 'bot'])
 })

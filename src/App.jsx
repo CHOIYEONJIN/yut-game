@@ -72,7 +72,14 @@ function Online({ identity, auth }) {
     return <QueueScreen view={server.queue} onBots={() => send('queue:bots')} onLeave={() => send('queue:leave')} />
   }
   if (place === 'room') {
-    return <RoomScreen view={server.room} onStart={() => send('room:start')} onLeave={() => send('room:leave')} />
+    return (
+      <RoomScreen
+        view={server.room}
+        onStart={() => send('room:start')}
+        onLeave={() => send('room:leave')}
+        onBot={(add) => send('room:bot', { add })}
+      />
+    )
   }
   if (place === 'game') {
     if (!server.game) return <Notice text="게임을 불러오는 중…" />
@@ -92,7 +99,7 @@ function Online({ identity, auth }) {
       onSignIn={authEnabled && me?.authEnabled ? auth.signIn : undefined}
       onSignOut={auth.signOut}
       error={server.roomError}
-      onQuick={() => send('queue:join')}
+      onQuick={(size) => send('queue:join', { size })}
       onCreate={() => send('room:create')}
       onJoin={(code) => send('room:join', { code })}
     />

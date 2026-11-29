@@ -1,4 +1,4 @@
-// 윷놀이 방 입구: 빠른대전 / 친선대전(초대코드 발급, 초대코드 입장)
+// 윷놀이 방 입구: 빠른대전(2·3·4인전 고르기) / 친선대전(초대코드 발급, 초대코드 입장)
 import { useState } from 'react'
 import LoginButtons from './LoginButtons.jsx'
 
@@ -12,6 +12,7 @@ const ROOM_ERRORS = {
 // loggedIn: 로그인했는지, onSignIn: 로그인 버튼(로그인을 쓸 수 있을 때만), onSignOut: 로그아웃
 export default function EntranceScreen({ name, error, onQuick, onCreate, onJoin, loggedIn = false, onSignIn, onSignOut }) {
   const [friendly, setFriendly] = useState(false) // 친선대전 메뉴를 펼쳤는지
+  const [quick, setQuick] = useState(false) // 빠른대전 인원 고르기를 펼쳤는지
   const [code, setCode] = useState('')
 
   const join = (e) => {
@@ -24,9 +25,24 @@ export default function EntranceScreen({ name, error, onQuick, onCreate, onJoin,
       <h1 className="title">윷놀이</h1>
       <p className="hint">{name}님, 어떻게 할까요?</p>
 
-      {!friendly ? (
+      {quick ? (
+        // 빠른대전: 몇 명 판을 할지 고른다. 같은 인원을 고른 사람끼리 만난다
         <div className="menu">
-          <button type="button" className="primary" onClick={onQuick}>
+          <p className="hint">몇 명이서 할까요? 같은 인원을 고른 사람끼리 만나고, 빈자리는 컴퓨터가 채워요.</p>
+          <div className="button-row">
+            {[2, 3, 4].map((size) => (
+              <button key={size} type="button" className="primary" onClick={() => onQuick(size)}>
+                {size}인전
+              </button>
+            ))}
+          </div>
+          <button type="button" className="chip" onClick={() => setQuick(false)}>
+            뒤로
+          </button>
+        </div>
+      ) : !friendly ? (
+        <div className="menu">
+          <button type="button" className="primary" onClick={() => setQuick(true)}>
             빠른대전
           </button>
           <p className="hint">모르는 사람과 바로 시작해요. 빈자리는 컴퓨터가 채워요.</p>

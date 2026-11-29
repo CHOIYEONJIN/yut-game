@@ -915,3 +915,12 @@ button {
   padding: 2px 10px;
   font-size: 0.9rem;
 }
+
+/* 대기실 자리 오른쪽 끝 버튼 (컴퓨터 넣기 / 빼기) */
+.slot-action {
+  margin-left: auto;
+}
+
+.slot-row.bot {
+  color: var(--muted);
+}
