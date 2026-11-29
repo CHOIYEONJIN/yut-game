@@ -13,7 +13,7 @@ export default function RoomScreen({ view, onStart, onLeave }) {
       <p className="invite-code" aria-label={`초대코드 ${view.code.split('').join(' ')}`}>
         {view.code}
       </p>
-      <PlayerSlots players={view.players} notes={notes} />
+      <PlayerSlots players={view.players} notes={notes} records={view.records} />
       <div className="button-row">
         {isHost ? (
           <button type="button" className="primary" disabled={view.players.length < 2} onClick={onStart}>

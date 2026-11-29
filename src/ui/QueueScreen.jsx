@@ -10,7 +10,7 @@ export default function QueueScreen({ view, onBots, onLeave }) {
   return (
     <div className="setup">
       <h1 className="title">빠른대전 찾는 중…</h1>
-      <PlayerSlots players={players} />
+      <PlayerSlots players={players} records={view?.records} />
       <p className="hint" role="status">
         {seconds !== null
           ? `${seconds}초 뒤 시작해요. 빈자리는 컴퓨터가 채워요.`

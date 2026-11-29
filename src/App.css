@@ -817,3 +817,10 @@ button {
     display: none;
   }
 }
+
+/* 대기실 이름 옆 승률 (오른쪽 끝에 흐린 글자) */
+.slot-record {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
