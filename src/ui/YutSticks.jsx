@@ -83,7 +83,7 @@ function Cross({ top }) {
   ))
 }
 
-// 배(평평한 면): 밝은 나무색과 ✕ 무늬 세 개 (무늬가 잘 보이도록 나뭇결은 넣지 않는다)
+// 배(평평한 면): 밝은 나무색, 나뭇결 두 줄
 // marked가 true면 빽도 가락이라서 아래쪽에 빨간 표시를 하나 더 그린다
 function FlatSide({ marked }) {
   return (
@@ -91,25 +91,23 @@ function FlatSide({ marked }) {
       <StickBody face="px-flat" />
       <Px x={1} y={5} h={34} c="px-flat-light" />
       <Px x={8} y={5} h={34} c="px-flat-dark" />
-      <Cross top={7} />
-      <Cross top={17} />
-      <Cross top={27} />
+      <Px x={3} y={6} h={30} c="px-flat-grain" />
+      <Px x={6} y={9} h={27} c="px-flat-grain" />
       {marked && <Px x={4} y={34} w={2} h={2} c="px-backdo" />}
     </>
   )
 }
 
-// 등(둥근 면): 짙은 나무색, 나뭇결 세 줄과 가운데 반짝이는 줄로 볼록한 느낌을 낸다
+// 등(둥근 면): 짙은 나무색과 굵은 ✕ 무늬 세 개 (무늬가 잘 보이도록 나뭇결은 넣지 않는다)
 function RoundSide() {
   return (
     <>
       <StickBody face="px-round" />
       <Px x={1} y={5} h={34} c="px-round-light" />
       <Px x={8} y={5} h={34} c="px-round-dark" />
-      <Px x={2} y={7} h={29} c="px-round-grain" />
-      <Px x={4} y={5} h={33} c="px-round-shine" />
-      <Px x={6} y={8} h={28} c="px-round-grain" />
-      <Px x={7} y={6} h={31} c="px-round-grain" />
+      <Cross top={7} />
+      <Cross top={17} />
+      <Cross top={27} />
     </>
   )
 }

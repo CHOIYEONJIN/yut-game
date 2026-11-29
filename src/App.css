@@ -393,7 +393,7 @@ button {
 }
 
 .px-mark {
-  fill: #3d2414; /* ✕ 무늬 */
+  fill: #24130a; /* ✕ 무늬 (짙은 나무 위에서도 보이게 아주 진하게) */
 }
 
 .px-backdo {
@@ -413,6 +413,10 @@ button {
   fill: #b47c42;
 }
 
+.px-flat-grain {
+  fill: #c28c50;
+}
+
 /* 등(둥근 면): 짙은 나무 */
 .px-round {
   fill: #9a6233;
@@ -426,13 +430,6 @@ button {
   fill: #74451f;
 }
 
-.px-round-grain {
-  fill: #845228;
-}
-
-.px-round-shine {
-  fill: #c48a52;
-}
 
 .stick {
   transform-box: fill-box;
