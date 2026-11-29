@@ -1,0 +1,33 @@
+// 윷가락 굴림 움직임(stickMotion.js) 자동 검사
+import { test, expect } from 'vitest'
+import { makeThrow, stickPose } from '../stickMotion.js'
+import { seededRandom } from '../../rules/__tests__/helpers.js'
+
+test('끝(t = 1)에는 항상 결과 면으로, 제자리에, 똑바로 멈춘다', () => {
+  const random = seededRandom(7)
+  for (let i = 0; i < 50; i++) {
+    const motion = makeThrow(random)
+    for (const finalFlat of [true, false]) {
+      const pose = stickPose(motion, 1, finalFlat)
+      expect(pose.flat).toBe(finalFlat)
+      expect(pose.x).toBeCloseTo(0)
+      expect(pose.y).toBeCloseTo(0)
+      expect(pose.rotate).toBeCloseTo(0)
+      expect(pose.scaleX).toBeCloseTo(1)
+    }
+  }
+})
+
+test('굴러가는 도중에는 앞뒤가 뒤집혀서 결과와 다른 면도 보인다', () => {
+  const motion = makeThrow(seededRandom(3))
+  const seen = new Set()
+  for (let t = 0; t <= 1; t += 0.01) seen.add(stickPose(motion, t, true).flat)
+  expect([...seen].sort()).toEqual([false, true])
+})
+
+test('시작할 때는 멈출 자리에서 떨어져 있고, 공중에 떠오른다', () => {
+  const motion = makeThrow(seededRandom(11))
+  expect(Math.abs(stickPose(motion, 0, true).x)).toBeGreaterThan(20)
+  const highest = Math.min(...Array.from({ length: 101 }, (_, i) => stickPose(motion, i / 100, true).y))
+  expect(highest).toBeLessThan(-20) // 위로 (y가 작을수록 위)
+})

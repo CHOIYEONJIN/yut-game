@@ -361,6 +361,7 @@ button {
   height: auto;
   display: block;
   margin: 0 auto;
+  overflow: visible; /* 던질 때 가락이 그림 칸 밖으로 튀어 올라도 잘리지 않게 */
   overflow: visible;
 }
 
@@ -427,11 +428,6 @@ button {
 }
 
 
-.stick {
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
 .stick.idle {
   opacity: 0.45;
 }
@@ -445,32 +441,9 @@ button {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* 던질 때: 위로 튀어 오르며 빙글빙글 돌다가 떨어진다 */
-  .stick.rolling {
-    animation: stick-roll 0.9s cubic-bezier(0.3, 0.6, 0.4, 1) both;
-  }
-
   /* 결과가 나오면 글자가 한 번 커졌다 돌아온다 */
   .yut-result {
     animation: result-pop 0.35s ease-out;
-  }
-}
-
-@keyframes stick-roll {
-  0% {
-    transform: translateY(0) rotate(0deg) scaleX(1);
-  }
-  25% {
-    transform: translateY(-40px) rotate(160deg) scaleX(-1);
-  }
-  50% {
-    transform: translateY(-55px) rotate(320deg) scaleX(1);
-  }
-  75% {
-    transform: translateY(-20px) rotate(500deg) scaleX(-1);
-  }
-  100% {
-    transform: translateY(0) rotate(720deg) scaleX(1);
   }
 }
 

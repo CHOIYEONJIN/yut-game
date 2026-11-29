@@ -137,6 +137,7 @@ export default function GameScreen({ view, mySeat, onAction, onLeave }) {
           sticks={rollingSticks ?? state.lastSticks}
           rolling={rolling}
           rollKey={rollKey}
+          rollMs={ROLL_MS}
           resultLabel={state.lastThrow ? RESULT_LABELS[state.lastThrow] : null}
         />
 

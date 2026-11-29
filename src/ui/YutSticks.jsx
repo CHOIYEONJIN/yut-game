@@ -3,17 +3,40 @@
 // - rolling: 지금 굴러가는 중인지 (true면 굴러가는 움직임을 보여 주고 결과 글자는 숨긴다)
 // - rollKey: 던질 때마다 바뀌는 숫자 (움직임을 처음부터 다시 시작하기 위해 사용)
 // - resultLabel: 결과 글자 (예: '개', '낙')
+// - rollMs: 굴러가는 시간 (밀리초)
+//
+// 던지면 가락마다 다른 방향으로 날아올라 빙글빙글 돌고 앞뒤로 뒤집히다가,
+// 마지막에 서버가 정한 결과 면으로 멈춘다 (움직임 계산은 stickMotion.js)
+import { useEffect, useRef, useState } from 'react'
+import { makeThrow, stickPose } from './stickMotion.js'
 
 const STICK_W = 30
 const STICK_H = 120
 const GAP = 22
 const MAT = { x: 20, y: 16, w: 300, h: 150 } // 멍석(윷을 던지는 판) 위치와 크기
 
-export default function YutSticks({ sticks, rolling, rollKey, resultLabel }) {
+export default function YutSticks({ sticks, rolling, rollKey, resultLabel, rollMs = 900 }) {
   const faces = sticks?.faces ?? [false, false, false, false]
   const out = sticks?.out ?? [false, false, false, false]
   const totalW = STICK_W * 4 + GAP * 3
   const startX = MAT.x + (MAT.w - totalW) / 2
+
+  // 굴림 진행 정도 (0 = 막 던짐, 1 = 멈춤). 던질 때마다 가락별 움직임을 새로 정하고,
+  // 화면이 다시 그려질 때마다(requestAnimationFrame) 진행 정도를 올린다.
+  const [progress, setProgress] = useState(1)
+  const motionsRef = useRef([])
+  useEffect(() => {
+    if (!rolling) return
+    motionsRef.current = faces.map(() => makeThrow())
+    const start = performance.now()
+    let frame = requestAnimationFrame(function tick(now) {
+      const p = Math.min(1, (now - start) / rollMs)
+      setProgress(p)
+      if (p < 1) frame = requestAnimationFrame(tick)
+    })
+    return () => cancelAnimationFrame(frame)
+    // 던질 때(rollKey가 바뀔 때)만 새로 시작한다 (faces는 일부러 넣지 않음)
+  }, [rolling, rollKey, rollMs])
 
   return (
     <div className="yut-area">
@@ -25,17 +48,27 @@ export default function YutSticks({ sticks, rolling, rollKey, resultLabel }) {
         ))}
 
         {faces.map((flat, i) => {
-          // 판 밖으로 나간 가락은 멍석 오른쪽 바깥에 비스듬히 놓는다
-          const x = out[i] ? MAT.x + MAT.w + 22 : startX + i * (STICK_W + GAP)
-          const y = out[i] ? MAT.y + 40 : MAT.y + (MAT.h - STICK_H) / 2
+          // 멍석 위 자리. 판 밖으로 나간 가락은 멍석 오른쪽 바깥에 비스듬히 놓는다
+          const slotX = startX + i * (STICK_W + GAP)
+          const slotY = MAT.y + (MAT.h - STICK_H) / 2
+          const x = out[i] ? MAT.x + MAT.w + 22 : slotX
+          const y = out[i] ? MAT.y + 40 : slotY
           const tilt = out[i] ? 28 : (i - 1.5) * 4 // 살짝 삐뚤게 놓아 손으로 던진 느낌
+          // 지금 모습: 굴러가는 중이면 움직임 계산, 아니면 멈춘 모습 그대로
+          const motion = motionsRef.current[i]
+          const pose =
+            rolling && motion
+              ? stickPose(motion, progress, flat, { x: slotX - x, y: slotY - y })
+              : { x: 0, y: 0, rotate: 0, scaleX: 1, flat }
+          const cx = STICK_W / 2
           return (
-            <g key={`${rollKey}-${i}`} transform={`translate(${x} ${y}) rotate(${tilt} ${STICK_W / 2} ${STICK_H / 2})`}>
+            <g key={i} transform={`translate(${x + pose.x} ${y + pose.y}) rotate(${tilt + pose.rotate} ${cx} ${STICK_H / 2})`}>
+              {/* 가로로 납작하게 눌렀다 펴서 앞뒤로 뒤집히는 것처럼 보이게 한다 */}
               <g
-                className={`stick${rolling ? ' rolling' : ''}${sticks ? '' : ' idle'}`}
-                style={{ animationDelay: `${i * 70}ms` }}
+                className={`stick${sticks ? '' : ' idle'}`}
+                transform={`translate(${cx} 0) scale(${pose.scaleX} 1) translate(${-cx} 0)`}
               >
-                {flat ? <FlatSide marked={i === 0} /> : <RoundSide />}
+                {pose.flat ? <FlatSide marked={i === 0} /> : <RoundSide />}
               </g>
             </g>
           )
