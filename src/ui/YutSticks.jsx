@@ -49,29 +49,67 @@ export default function YutSticks({ sticks, rolling, rollKey, resultLabel }) {
   )
 }
 
-// 배(평평한 면): 밝은 나무색, 가운데에 ✕ 무늬 세 개
-// marked가 true면 빽도 가락이라서 빨간 표시를 하나 더 그린다
-function FlatSide({ marked }) {
+// ---------- 윷가락 그림 (2D 픽셀 그림체) ----------
+// 가락 하나를 가로 10칸 × 세로 40칸의 작은 네모(픽셀)로 그린다. 한 칸 = 3px → 30 × 120
+const PX = STICK_W / 10
+
+// 픽셀 네모 하나 (x, y, 너비, 높이는 칸 단위)
+function Px({ x, y, w = 1, h = 1, c }) {
+  return <rect x={x * PX} y={y * PX} width={w * PX} height={h * PX} className={c} />
+}
+
+// 두 면이 같이 쓰는 몸통: 진한 테두리(모서리는 한 칸씩 깎아 둥글게 보이게)와 윗부분 나무 단면
+function StickBody({ face }) {
   return (
     <>
-      <rect width={STICK_W} height={STICK_H} rx="12" className="stick-flat" />
-      {[30, 60, 90].map((cy) => (
-        <g key={cy} className="stick-mark">
-          <line x1={STICK_W / 2 - 6} y1={cy - 6} x2={STICK_W / 2 + 6} y2={cy + 6} />
-          <line x1={STICK_W / 2 + 6} y1={cy - 6} x2={STICK_W / 2 - 6} y2={cy + 6} />
-        </g>
-      ))}
-      {marked && <circle cx={STICK_W / 2} cy="12" r="5" className="stick-backdo" />}
+      <Px x={1} y={0} w={8} h={1} c="px-outline" />
+      <Px x={0} y={1} w={10} h={38} c="px-outline" />
+      <Px x={1} y={39} w={8} h={1} c="px-outline" />
+      <Px x={1} y={1} w={8} h={38} c={face} />
+      {/* 윗부분: 잘린 나무 단면 (밝은 색) + 그 아래 그림자 한 줄 */}
+      <Px x={1} y={1} w={8} h={3} c="px-cap" />
+      <Px x={1} y={4} w={8} h={1} c="px-outline-soft" />
     </>
   )
 }
 
-// 등(둥근 면): 짙은 나무색, 가운데가 볼록한 느낌의 줄
+// ✕ 무늬 하나 (6 × 6칸). top: 무늬가 시작하는 줄
+function Cross({ top }) {
+  return [0, 1, 2, 3, 4, 5].map((d) => (
+    <g key={d}>
+      <Px x={2 + d} y={top + d} c="px-mark" />
+      <Px x={7 - d} y={top + d} c="px-mark" />
+    </g>
+  ))
+}
+
+// 배(평평한 면): 밝은 나무색과 ✕ 무늬 세 개 (무늬가 잘 보이도록 나뭇결은 넣지 않는다)
+// marked가 true면 빽도 가락이라서 아래쪽에 빨간 표시를 하나 더 그린다
+function FlatSide({ marked }) {
+  return (
+    <>
+      <StickBody face="px-flat" />
+      <Px x={1} y={5} h={34} c="px-flat-light" />
+      <Px x={8} y={5} h={34} c="px-flat-dark" />
+      <Cross top={7} />
+      <Cross top={17} />
+      <Cross top={27} />
+      {marked && <Px x={4} y={34} w={2} h={2} c="px-backdo" />}
+    </>
+  )
+}
+
+// 등(둥근 면): 짙은 나무색, 나뭇결 세 줄과 가운데 반짝이는 줄로 볼록한 느낌을 낸다
 function RoundSide() {
   return (
     <>
-      <rect width={STICK_W} height={STICK_H} rx="12" className="stick-round" />
-      <rect x={STICK_W / 2 - 4} y="10" width="8" height={STICK_H - 20} rx="4" className="stick-shine" />
+      <StickBody face="px-round" />
+      <Px x={1} y={5} h={34} c="px-round-light" />
+      <Px x={8} y={5} h={34} c="px-round-dark" />
+      <Px x={2} y={7} h={29} c="px-round-grain" />
+      <Px x={4} y={5} h={33} c="px-round-shine" />
+      <Px x={6} y={8} h={28} c="px-round-grain" />
+      <Px x={7} y={6} h={31} c="px-round-grain" />
     </>
   )
 }
