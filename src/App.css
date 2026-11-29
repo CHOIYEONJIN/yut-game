@@ -317,26 +317,73 @@ button {
 }
 
 /* ---------- 게임 화면 ---------- */
-.game {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 24px;
-  padding: 24px 16px;
-  max-width: 1100px;
-  margin: 0 auto;
-  align-items: flex-start;
-}
-
-.game-board {
-  flex: 1 1 480px;
-  max-width: 640px;
-}
-
 .panel {
-  flex: 1 1 300px;
   background: var(--indigo-deep);
   border-radius: 10px;
   padding: 20px;
+}
+
+/* 좁은 화면 (세로로 든 휴대폰 등): 윷판 → 패널 → 플레이어 목록을 위아래로 쌓는다 */
+.game {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'board'
+    'panel'
+    'players';
+  gap: 16px;
+  padding: 16px;
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.game-board {
+  grid-area: board;
+}
+
+.game .panel {
+  grid-area: panel;
+}
+
+.game-players {
+  grid-area: players;
+}
+
+.game-players .tray {
+  margin-top: 0;
+}
+
+/* 넓은 가로 화면: 왼쪽 플레이어 목록 | 가운데 윷판 | 오른쪽 패널. 스크롤 없이 한 화면에 꽉 차게 */
+@media (min-width: 1000px) and (min-aspect-ratio: 4/3) {
+  .game {
+    grid-template-columns: minmax(220px, 280px) minmax(0, 1fr) minmax(280px, 340px);
+    grid-template-areas: 'players board panel';
+    align-items: start;
+    max-width: 1700px;
+    height: 100vh;
+    box-sizing: border-box;
+  }
+
+  /* 윷판은 화면 높이에 맞춰 최대한 크게 (가로세로 비율은 그대로) */
+  .game-board {
+    display: flex;
+    justify-content: center;
+    height: 100%;
+  }
+
+  .game .board {
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: calc(100vh - 32px);
+  }
+
+  /* 패널이 화면보다 길어지면 패널 안에서만 스크롤 */
+  .game .panel {
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+    box-sizing: border-box;
+  }
 }
 
 .turn {

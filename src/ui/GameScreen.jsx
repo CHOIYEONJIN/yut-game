@@ -1,4 +1,5 @@
-// 게임 화면 (온라인): 윷판 + 오른쪽 패널(차례, 남은 시간, 윷가락, 모인 결과)
+// 게임 화면 (온라인): 가로 3칸 — 왼쪽 플레이어 목록 | 가운데 윷판 | 오른쪽 패널(차례, 남은 시간, 윷가락, 모인 결과)
+// 좁은 화면에서는 윷판 → 패널 → 플레이어 목록 순서로 위아래로 쌓는다 (배치는 App.css의 .game)
 // 규칙 판단은 서버가 한다. 이 화면은 서버가 보낸 게임 모습(view)을 그리고,
 // 내 차례일 때 고른 행동(던지기, 이동)을 onAction으로 서버에 보낼 뿐이다.
 import { useEffect, useRef, useState } from 'react'
@@ -119,14 +120,6 @@ export default function GameScreen({ view, mySeat, onAction, onLeave }) {
             act({ type: 'move', move: { resultIndex, pieceId, route } })
           }}
         />
-        <HomeTray
-          state={state}
-          seats={seats}
-          mySeat={mySeat}
-          clickablePieceIds={clickableIds}
-          selectedPieceId={pickedPiece}
-          onPieceClick={setPickedPiece}
-        />
       </div>
 
       <aside className="panel">
@@ -205,6 +198,18 @@ export default function GameScreen({ view, mySeat, onAction, onLeave }) {
           게임 나가기
         </button>
       </aside>
+
+      {/* 플레이어 목록 (넓은 화면에서는 왼쪽 칸, 좁은 화면에서는 맨 아래) */}
+      <div className="game-players">
+        <HomeTray
+          state={state}
+          seats={seats}
+          mySeat={mySeat}
+          clickablePieceIds={clickableIds}
+          selectedPieceId={pickedPiece}
+          onPieceClick={setPickedPiece}
+        />
+      </div>
     </div>
   )
 }
