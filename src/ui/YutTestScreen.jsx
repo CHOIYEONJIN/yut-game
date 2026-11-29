@@ -16,17 +16,12 @@ export default function YutTestScreen() {
   const [slow, setSlow] = useState(1) // 1이면 보통 속도, 3이면 세 배 느리게
   const timerRef = useRef(null)
 
-  // wobble: true면 오뚜기 장면이 꼭 나오도록 결과가 등인 가락이 있는 던지기를 고른다
+  // wobble: true면 멍석 위 가락 하나에 오뚜기 장면을 꼭 넣는다 (등이면 넘어가고, 배면 버티다 돌아온다)
   const play = (wobble) => {
     clearTimeout(timerRef.current)
-    let thrown = throwSticks()
-    let candidates = []
-    for (let tries = 0; tries < 100; tries++) {
-      candidates = thrown.faces.map((_, i) => i).filter((i) => !thrown.faces[i] && !thrown.out[i])
-      if (!wobble || candidates.length > 0) break
-      thrown = throwSticks()
-    }
-    const w = wobble && candidates.length > 0 ? candidates[Math.floor(Math.random() * candidates.length)] : null
+    const thrown = throwSticks()
+    const candidates = thrown.out.map((_, i) => i).filter((i) => !thrown.out[i])
+    const w = wobble ? candidates[Math.floor(Math.random() * candidates.length)] : null
     setSticks(thrown)
     setResult(thrown.result)
     setWobbleIndex(w)

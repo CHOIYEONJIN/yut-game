@@ -72,18 +72,40 @@ test('구르기는 바닥에 닿은 뒤에도 옆으로 굴러가다 멈춘다',
   expect(Math.min(...after.map((p) => Math.abs(Math.cos(p.angle))))).toBeLessThan(0.3)
 })
 
-// 오뚜기 장면: 등으로 떨어져 배가 보이는 채로 흔들리다가, 아슬아슬하게 넘어가서 등이 보이며 멈춘다
-test('오뚜기 가락은 착지 뒤 한동안 배가 보이다가, 마지막에는 등으로 넘어가 제자리에 멈춘다', () => {
+// 오뚜기 장면: 둥근 등으로 떨어져(배가 보이는 채로) 착지하자마자 좌우로 계속 흔들리다가,
+// 마지막에 넘어갈까 말까 버틴 뒤 결과가 등이면 넘어가고, 배면 다시 돌아와 멈춘다.
+const FLIGHT = 0.35 // 전체 시간 중 날아가는 비율
+const tilt = (pose) => Math.abs(Math.cos(pose.angle)) // 1이면 똑바로, 0이면 옆으로 섬
+
+test('오뚜기 가락은 착지하자마자 흔들리기 시작한다 (가만히 멈췄다가 갑자기 흔들리지 않는다)', () => {
+  const motion = makeThrow(seededRandom(5), { wobble: true, flight: FLIGHT })
+  const justAfter = stickPose(motion, FLIGHT + 0.03, false)
+  expect(justAfter.flat).toBe(true) // 배가 보인다
+  expect(tilt(justAfter)).toBeLessThan(0.97) // 이미 기울어 있다
+})
+
+test('결과가 등이면: 흔들리다 넘어가서 등으로 제자리에 멈춘다', () => {
   const random = seededRandom(5)
   for (let i = 0; i < 30; i++) {
-    const motion = makeThrow(random, { wobble: true, flight: 0.6 })
-    expect(stickPose(motion, 0.65, false).flat).toBe(true)
+    const motion = makeThrow(random, { wobble: true, flight: FLIGHT })
     expectRest(stickPose(motion, 1, false), false)
   }
 })
 
-test('오뚜기 가락은 흔들리는 동안 좌우로 기울어진다', () => {
-  const motion = makeThrow(seededRandom(9), { wobble: true, flight: 0.6 })
-  const facing = Array.from({ length: 31 }, (_, i) => Math.abs(Math.cos(stickPose(motion, 0.62 + i / 100, false).angle)))
-  expect(Math.min(...facing)).toBeLessThan(0.8)
+test('결과가 배면: 넘어갈 듯 거의 옆으로 섰다가, 끝내 넘어가지 않고 배로 제자리에 멈춘다', () => {
+  const random = seededRandom(8)
+  for (let i = 0; i < 30; i++) {
+    const motion = makeThrow(random, { wobble: true, flight: FLIGHT })
+    const rocking = Array.from({ length: 101 }, (_, k) => stickPose(motion, FLIGHT + ((1 - FLIGHT) * k) / 100, true))
+    expect(rocking.every((p) => p.flat)).toBe(true) // 착지 뒤로 등이 보인 적이 없다
+    expect(Math.min(...rocking.map(tilt))).toBeLessThan(0.2) // 거의 옆으로 섰다
+    expectRest(stickPose(motion, 1, true), true)
+  }
+})
+
+test('흔들리는 동안 좌우 양쪽으로 기운다', () => {
+  const motion = makeThrow(seededRandom(9), { wobble: true, flight: FLIGHT })
+  const angles = Array.from({ length: 101 }, (_, k) => stickPose(motion, FLIGHT + ((1 - FLIGHT) * k) / 100, true).angle)
+  expect(Math.min(...angles)).toBeLessThan(-0.4)
+  expect(Math.max(...angles)).toBeGreaterThan(0.4)
 })

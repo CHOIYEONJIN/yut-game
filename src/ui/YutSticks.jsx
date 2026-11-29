@@ -5,7 +5,8 @@
 // - resultLabel: 결과 글자 (예: '개', '낙')
 // - rollMs: 가락들이 날아가서 멈추기까지의 시간 (밀리초)
 // - wobbleIndex: 오뚜기처럼 흔들리다 넘어가는 장면을 보여 줄 가락 번호 (없으면 null)
-// - wobbleMs: 오뚜기 장면에 더 쓰는 시간. 다른 가락들이 rollMs에 멈춘 뒤, 그 가락만 이만큼 더 흔들리다 넘어간다
+// - wobbleMs: 오뚜기 장면에 더 쓰는 시간. 그 가락은 다른 가락들과 함께 착지해 흔들리기 시작하고,
+//   다른 가락들이 멈춘 뒤에도 이만큼 더 흔들리다가 넘어가거나 돌아온다
 //
 // 던지면 네 가락이 가운데 한 묶음에서 출발해 좌우로 펼쳐지듯 날아가고,
 // 가락마다 구르기 / 재주넘기 / 미끄러지기를 하다가 서버가 정한 결과 면으로 멈춘다 (움직임 계산은 stickMotion.js)
@@ -40,7 +41,8 @@ export default function YutSticks({ sticks, rolling, rollKey, resultLabel, rollM
   useEffect(() => {
     if (!rolling) return
     motionsRef.current = faces.map((_, i) =>
-      makeThrow(Math.random, { wobble: i === wobbleIndex, flight: rollMs / totalMs }),
+      // 오뚜기 가락은 다른 가락들이 아직 구르는 중(rollMs의 60%)에 착지해서 바로 흔들리기 시작한다
+      makeThrow(Math.random, { wobble: i === wobbleIndex, flight: (rollMs * 0.6) / totalMs }),
     )
     const start = performance.now()
     let frame = requestAnimationFrame(function tick(now) {

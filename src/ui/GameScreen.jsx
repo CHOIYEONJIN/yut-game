@@ -12,7 +12,8 @@ import { useCountdown } from './useCountdown.js'
 
 // 윷가락이 날아가서 멈추기까지의 시간 (밀리초). 서버의 rollMs와 맞춘다.
 const ROLL_MS = 1400
-// 가끔(이 확률로) 결과가 등인 가락 하나가 오뚜기처럼 흔들리다 넘어가는 장면을 보여 준다.
+// 가끔(이 확률로) 가락 하나가 오뚜기처럼 흔들리다 넘어갈까 말까 하는 장면을 보여 준다
+// (결과가 등이면 넘어가고, 배면 버티다 돌아온다).
 // 그때는 WOBBLE_MS만큼 더 기다린다 (화면 연출일 뿐, 결과는 서버가 이미 정했다)
 const WOBBLE_CHANCE = 0.25
 const WOBBLE_MS = 1000
@@ -207,9 +208,9 @@ export default function GameScreen({ view, mySeat, onAction, onLeave }) {
   )
 }
 
-// 오뚜기 장면을 보여 줄 가락 고르기: 가끔(WOBBLE_CHANCE), 멍석 위에서 등이 보이는 가락 중 하나
+// 오뚜기 장면을 보여 줄 가락 고르기: 가끔(WOBBLE_CHANCE), 멍석 위의 가락 중 하나
 function pickWobble(sticks) {
-  const candidates = sticks.faces.map((flat, i) => i).filter((i) => !sticks.faces[i] && !sticks.out[i])
+  const candidates = sticks.out.map((_, i) => i).filter((i) => !sticks.out[i])
   if (candidates.length === 0 || Math.random() >= WOBBLE_CHANCE) return null
   return candidates[Math.floor(Math.random() * candidates.length)]
 }

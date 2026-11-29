@@ -12,14 +12,15 @@
 // - slide(미끄러지기): 낮게 날아가 바닥에서 빙글 돌며 미끄러진다
 // 시간 t(0 → 1)마다 모습을 계산하고, t = 1에는 반드시 서버가 정한 결과 면으로 제자리에 멈춘다.
 //
-// 오뚜기 장면(wobble): 결과가 등인 가락이 가끔 둥근 등으로 떨어져서(그래서 배가 보이는 채로)
-// 오뚜기처럼 좌우로 흔들리다가, 아슬아슬하게 넘어가 등이 보이며 멈춘다.
+// 오뚜기 장면(wobble): 가락이 둥근 등으로 떨어져서(그래서 배가 보이는 채로) 착지하자마자
+// 오뚜기처럼 좌우로 계속 흔들리다가, 마지막에 넘어갈까 말까 버틴다.
+// 결과가 등이면 결국 넘어가서 등이 보이고, 결과가 배면 넘어가지 않고 돌아와서 배로 멈춘다.
 
 export const STYLES = ['roll', 'tumble', 'slide']
 
 // 가락 하나의 움직임 정하기 (random: 0~1 사이 숫자를 주는 함수)
-// wobble: 오뚜기 장면을 넣을지, flight: 그때 전체 시간 중 날아가는 데 쓰는 비율
-export function makeThrow(random = Math.random, { wobble = false, flight = 0.6 } = {}) {
+// wobble: 오뚜기 장면을 넣을지, flight: 그때 전체 시간 중 날아가서 착지하기까지의 비율
+export function makeThrow(random = Math.random, { wobble = false, flight = 0.35 } = {}) {
   const pick = (min, max) => min + random() * (max - min)
   const int = (min, max) => min + Math.floor(random() * (max - min + 1))
   const sign = () => (random() < 0.5 ? -1 : 1)
@@ -72,12 +73,10 @@ export function makeThrow(random = Math.random, { wobble = false, flight = 0.6 }
   }
 
   if (wobble) {
-    const dir = sign() // 어느 쪽으로 넘어가는지
     motion.wobble = {
       flight,
-      dir,
-      sway: pick(0.7, 0.95), // 흔들릴 때 기우는 정도 (라디안, 약 40~55도)
-      landX: -dir * 8, // 넘어가면서 옆으로 굴러갈 만큼 반대쪽에 떨어진다 (px)
+      dir: sign(), // 마지막에 어느 쪽으로 넘어갈 듯하는지
+      amp: pick(0.85, 1.1), // 흔들리는 크기 (1이면 약 55도까지 기운다)
     }
   }
   return motion
@@ -99,11 +98,16 @@ const clamp01 = (x) => Math.min(1, Math.max(0, x))
 // - shadowX, shadowY: 그림자가 멈출 자리에서 얼마나 떨어져 있는지
 // from: 던지기 시작하는 곳(손 안의 묶음)이 멈출 자리에서 얼마나 떨어져 있는지
 export function stickPose(motion, t, finalFlat, from = { x: 0, y: 0 }) {
-  // 오뚜기 장면은 결과가 등일 때만 할 수 있다 (배가 보이다가 등으로 넘어가므로)
   const w = motion.wobble
-  if (w && !finalFlat) {
-    if (t < w.flight) return flyPose(motion, t / w.flight, true, from, w.landX)
-    return wobblePose(w, (t - w.flight) / (1 - w.flight))
+  if (w) {
+    // 넘어갈 때는 옆으로 굴러가므로, 그만큼 반대쪽에 떨어진다 (px)
+    const landX = finalFlat ? 0 : -w.dir * 8
+    if (t < w.flight) {
+      // 날아가서 둥근 등으로 떨어진다 (배가 보이는 채로). 바닥에서 더 구르지 않고 바로 흔들리기 시작한다
+      const flight = { ...motion, air: 1, nGround: 0, lx: 0, ly: 0 }
+      return flyPose(flight, t / w.flight, true, from, landX)
+    }
+    return wobblePose(w, (t - w.flight) / (1 - w.flight), finalFlat, landX)
   }
   return flyPose(motion, t, finalFlat, from, 0)
 }
@@ -158,35 +162,69 @@ function flyPose(m, t, finalFlat, from, restX) {
   }
 }
 
-// 오뚜기처럼 흔들리다 넘어가는 모습 (w: 0~1)
-// tilt: 가락이 긴 축을 중심으로 옆으로 기운 각도. 0이면 배가 정면, π(180도)면 등이 정면.
-function wobblePose({ dir, sway, landX }, w) {
+// 오뚜기처럼 흔들리는 모습 (s: 착지 후 0 → 1)
+// tilt: 가락이 긴 축을 중심으로 옆으로 기운 각도. 0이면 배가 정면, ±π/2면 옆으로 섬, π면 등이 정면.
+// 1) 착지 충격으로 바로 크게 기울고, 좌우로 몇 번 흔들린다
+// 2) 마지막 흔들림에서 거의 옆으로 선 채(약 81도) 넘어갈까 말까 파르르 버틴다
+// 3) 결과가 등이면 넘어가고, 배면 반대쪽으로 돌아와 몇 번 잦아들며 멈춘다
+const ROCK = [
+  [0, 0],
+  [0.12, 0.95],
+  [0.27, -0.75],
+  [0.42, 1.1],
+  [0.56, -0.7],
+  [0.72, 1.42],
+]
+const BRINK = 1.42 // 버티는 각도 (라디안). 옆으로 서는 각도(약 1.57)보다 조금 덜 기울었다
+const HOLD_END = 0.84 // 버티기가 끝나는 때
+const FALL_BACK = [
+  [HOLD_END, BRINK],
+  [0.93, -0.35],
+  [0.975, 0.12],
+  [1, 0],
+]
+
+// 점들 사이를 부드럽게 잇는다 (끝점에서 잠깐 멈췄다가 방향을 바꾸는 흔들림)
+function swing(keys, s, firstFast = false) {
+  for (let n = 1; n < keys.length; n++) {
+    const [s0, v0] = keys[n - 1]
+    const [s1, v1] = keys[n]
+    if (s <= s1) {
+      const k = (s - s0) / (s1 - s0)
+      // 첫 구간은 착지 충격으로 빠르게 기울기 시작한다
+      const e = n === 1 && firstFast ? Math.sin((Math.PI / 2) * k) : (1 - Math.cos(Math.PI * k)) / 2
+      return v0 + (v1 - v0) * e
+    }
+  }
+  return keys[keys.length - 1][1]
+}
+
+function wobblePose({ dir, amp }, s, finalFlat, landX) {
   let tilt
   let slide = 0 // 넘어가면서 옆으로 굴러간 정도 (0 → 1)
-  let rise = 0 // 거의 옆으로 섰을 때 살짝 들리는 정도
-  if (w < 0.55) {
-    // 1) 좌우로 한 번 반 흔들린다 (점점 크게)
-    const a = w / 0.55
-    tilt = dir * sway * (0.6 + 0.4 * a) * Math.sin(3 * Math.PI * a)
-  } else if (w < 0.8) {
-    // 2) 넘어갈 쪽으로 기울어서 거의 옆으로 선 채 아슬아슬하게 버틴다
-    const a = (w - 0.55) / 0.25
-    const lean = 0.42 * Math.PI * easeOut(Math.min(1, a * 1.6))
-    tilt = dir * (lean + 0.03 * Math.sin(4 * Math.PI * a))
-    slide = 0.3 * a
-    rise = 1
+  if (s < ROCK[ROCK.length - 1][0]) {
+    // 마지막 버티기 직전까지: 흔들림 크기는 amp를 곱하되, 마지막 꼭짓점(BRINK)은 그대로
+    const keys = ROCK.map(([k, v], n) => [k, n === ROCK.length - 1 ? v : v * amp])
+    tilt = swing(keys, s, true)
+  } else if (s < HOLD_END) {
+    // 넘어갈까 말까 파르르 떨며 버틴다
+    const a = (s - 0.72) / (HOLD_END - 0.72)
+    tilt = BRINK + 0.06 * Math.sin(4 * Math.PI * a)
+  } else if (!finalFlat) {
+    // 결과가 등: 결국 넘어가서 등이 보인다 (처음엔 천천히, 점점 빠르게)
+    const a = (s - HOLD_END) / (1 - HOLD_END)
+    tilt = BRINK + (Math.PI - BRINK) * easeIn(a)
+    slide = a
   } else {
-    // 3) 결국 넘어가서 등이 보이며 멈춘다
-    const a = (w - 0.8) / 0.2
-    tilt = dir * (0.42 * Math.PI + 0.58 * Math.PI * easeIn(a))
-    slide = 0.3 + 0.7 * a
-    rise = 1 - a
+    // 결과가 배: 넘어가지 않고 돌아와서 잦아든다
+    tilt = swing(FALL_BACK, s)
   }
+  tilt *= dir
   const side = Math.sin(tilt)
   const x = landX * (1 - slide) + 7 * side // 기운 쪽으로 몸통이 조금 굴러간다
   return {
     x,
-    y: -3 * Math.abs(side) * rise,
+    y: -3 * Math.abs(side), // 옆으로 설수록 살짝 들린다
     rotate: 0,
     angle: tilt,
     pitch: 0,
