@@ -83,7 +83,7 @@ function Cross({ top }) {
   ))
 }
 
-// 배(평평한 면): 밝은 나무색, 나뭇결 두 줄
+// 배(평평한 면): 밝은 나무색, 무늬 없이 깔끔하게
 // marked가 true면 빽도 가락이라서 아래쪽에 빨간 표시를 하나 더 그린다
 function FlatSide({ marked }) {
   return (
@@ -91,8 +91,6 @@ function FlatSide({ marked }) {
       <StickBody face="px-flat" />
       <Px x={1} y={5} h={34} c="px-flat-light" />
       <Px x={8} y={5} h={34} c="px-flat-dark" />
-      <Px x={3} y={6} h={30} c="px-flat-grain" />
-      <Px x={6} y={9} h={27} c="px-flat-grain" />
       {marked && <Px x={4} y={34} w={2} h={2} c="px-backdo" />}
     </>
   )
