@@ -1,7 +1,19 @@
 // 윷판과 말을 그리는 화면 부품 (SVG 그림)
 // 규칙 판단은 하지 않는다. 어떤 말을 누를 수 있고 어디로 갈 수 있는지는 GameScreen이 알려 준다.
-import { POINTS, FINISH_POINT, BIG_POINTS, LINES } from './boardLayout.js'
+import { POINTS, FINISH_POINT } from './boardLayout.js'
 import { getGroupAt } from '../rules/game.js'
+import { boardPixels, pieceSprite, MARKS, BOARD_UNIT, BOARD_ORIGIN } from './pixelArt.js'
+
+const PIECE_PX = 3 // 말 픽셀 한 칸 = 3px (13칸 = 39px)
+
+// 윷판 그림 (나무 테두리, 한지, 선, 칸). 늘 같으므로 한 번만 만들어 두고 계속 쓴다
+const BOARD_LAYER = (
+  <g className="pixel" transform={`translate(${BOARD_ORIGIN} ${BOARD_ORIGIN}) scale(${BOARD_UNIT})`}>
+    {boardPixels().map((p, n) => (
+      <rect key={n} x={p.x} y={p.y} width={p.w} height={p.h} className={p.c} />
+    ))}
+  </g>
+)
 
 // 키보드(Enter, 스페이스)로도 누를 수 있게 해 주는 도우미
 const onEnter = (fn) => (e) => {
@@ -24,19 +36,9 @@ export default function Board({ state, clickablePieceIds = [], selectedPieceId =
     // role="group": 화면 읽기 프로그램이 윷판을 "그림 한 장"이 아니라 "누를 수 있는 것들이 든 묶음"으로 읽게 한다.
     // (role="img"이면 안쪽의 말, 갈 곳 버튼을 읽지 못한다)
     <svg className="board" viewBox="-50 -50 800 760" role="group" aria-label="윷판">
-      {/* 판 바탕 */}
-      <rect x="-30" y="-30" width="660" height="660" rx="6" className="board-paper" />
-
-      {/* 윷판 선 */}
-      {LINES.map(([a, b]) => (
-        <line key={`${a}-${b}`} x1={POINTS[a].x} y1={POINTS[a].y} x2={POINTS[b].x} y2={POINTS[b].y} className="board-line" />
-      ))}
-
-      {/* 칸 */}
-      {Object.entries(POINTS).map(([pos, p]) => (
-        <circle key={pos} cx={p.x} cy={p.y} r={BIG_POINTS.includes(Number(pos)) ? 26 : 16} className="board-point" />
-      ))}
-      <text x={POINTS[0].x} y={POINTS[0].y + 56} className="board-caption">출발점</text>
+      {/* 판: 나무 테두리, 한지 바탕, 선, 칸 (픽셀 그림, pixelArt.js) */}
+      {BOARD_LAYER}
+      <text x={POINTS[0].x} y={POINTS[0].y + 74} className="board-caption">출발점</text>
 
       {/* 완주 대기 표시 (출발점 아래) */}
       {waitingHere && (
@@ -53,6 +55,9 @@ export default function Board({ state, clickablePieceIds = [], selectedPieceId =
         const clickable = clickablePieceIds.includes(leader.id)
         const selected = selectedPieceId === leader.id
         const p = POINTS[pos]
+        // 픽셀 그림 말: 플레이어 색과 플레이어마다 다른 가운데 무늬
+        const sprite = pieceSprite(owner.color, MARKS[leader.owner])
+        const half = (sprite.size * PIECE_PX) / 2
         return (
           <g
             key={`piece-${pos}`}
@@ -66,9 +71,17 @@ export default function Board({ state, clickablePieceIds = [], selectedPieceId =
             {/* 고를 수 있거나 고른 말은 바깥에 먹색 고리를 따로 그린다.
                 말 색(특히 노랑)과 겹치지 않도록 말과 고리 사이에 틈을 둔다 */}
             {(clickable || selected) && <circle cx={p.x} cy={p.y} r="30" className="piece-halo" />}
-            <circle cx={p.x} cy={p.y} r="20" fill={owner.color} className="piece-body" />
+            <g className="pixel" transform={`translate(${p.x - half} ${p.y - half}) scale(${PIECE_PX})`}>
+              {sprite.pixels.map((px, n) => (
+                <rect key={n} x={px.x} y={px.y} width={px.w} height={px.h} className={px.c} fill={px.fill} />
+              ))}
+            </g>
+            {/* 업은 말 개수: 말 오른쪽 위의 작은 배지 */}
             {group.length > 1 && (
-              <text x={p.x} y={p.y + 7} className="piece-count">{group.length}</text>
+              <g className="piece-count">
+                <rect x={p.x + 8} y={p.y - 30} width="22" height="22" />
+                <text x={p.x + 19} y={p.y - 13}>{group.length}</text>
+              </g>
             )}
           </g>
         )

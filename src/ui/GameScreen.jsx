@@ -8,6 +8,7 @@ import { RESULT_LABELS } from '../rules/yut.js'
 import { stacksOnOwnPiece, pieceChoices } from './selection.js'
 import YutSticks from './YutSticks.jsx'
 import HomeTray from './HomeTray.jsx'
+import PieceIcon from './PieceIcon.jsx'
 import { useCountdown } from './useCountdown.js'
 
 // 윷가락이 날아가서 멈추기까지의 시간 (밀리초). 서버의 rollMs와 맞춘다.
@@ -130,7 +131,7 @@ export default function GameScreen({ view, mySeat, onAction, onLeave }) {
 
       <aside className="panel">
         <h2 className="turn">
-          <span className="dot" style={{ background: player.color }} aria-hidden="true" />
+          <PieceIcon color={player.color} owner={state.current} size={24} />
           {isMe ? '내 차례' : `${player.name} 차례`}
         </h2>
         {shown.auto && <p className="auto-note">자동 진행 중</p>}
