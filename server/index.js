@@ -45,7 +45,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     port: Number(process.env.PORT) || 3001,
     allowedOrigin: process.env.ALLOWED_ORIGIN || '*',
     store,
-  }).then(({ port }) =>
-    console.log(`윷놀이 서버가 ${port}번 포트에서 켜졌습니다 (로그인·기록: ${store.enabled ? '켜짐' : '꺼짐'})`),
-  )
+  }).then(({ port }) => {
+    console.log(`윷놀이 서버가 ${port}번 포트에서 켜졌습니다 (로그인·기록: ${store.enabled ? '켜짐' : '꺼짐'})`)
+    if (store.enabled) {
+      // 설정이 맞는지 알아보기 쉽게: 주소와 비밀 키의 "종류"만 보여 준다 (키 값은 보여 주지 않는다)
+      const key = process.env.SUPABASE_SERVICE_ROLE_KEY
+      const kind = key.startsWith('sb_secret_') ? '비밀 키(sb_secret_)' : key.startsWith('sb_publishable_') ? '공개 키(잘못됨!)' : key.startsWith('eyJ') ? '예전 형식 키(eyJ…)' : '알 수 없는 키(잘못됨?)'
+      console.log(`Supabase 주소: ${process.env.SUPABASE_URL} / 키 종류: ${kind}, ${key.length}글자`)
+    }
+  })
 }

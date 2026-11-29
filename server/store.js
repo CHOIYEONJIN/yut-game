@@ -73,7 +73,11 @@ export function createSupabaseStore({ url, serviceKey }) {
     async verifyToken(token) {
       if (typeof token !== 'string' || token.length === 0) return null
       const { data, error } = await db.auth.getUser(token)
-      if (error || !data?.user) return null
+      if (error || !data?.user) {
+        // 왜 실패했는지 서버 기록에 남긴다 (표 값은 남기지 않는다). 만료·가짜 표, 잘못된 키 등을 알아보기 위함
+        console.error('로그인 확인 실패:', error?.status ?? '', error?.message ?? '사용자 없음')
+        return null
+      }
       return { userId: data.user.id }
     },
     async getNickname(userId) {
