@@ -13,6 +13,21 @@ export function isAuthConfigured(env) {
 export const authEnabled = isAuthConfigured(import.meta.env)
 const supabase = authEnabled ? createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY) : null
 
+// 지금 쓸 수 있는 로그인 표를 로그인 도구(client)에 묻는다.
+// 표가 만료됐으면 도구가 새로 받아 준다 (창을 오래 숨겨 두면 자동 갱신이 멈춰서 표가 만료될 수 있다).
+// 로그인이 없거나 묻다가 실패하면 null
+export async function freshToken(client) {
+  try {
+    const { data } = await client.auth.getSession()
+    return data.session?.access_token ?? null
+  } catch {
+    return null
+  }
+}
+
+// 서버에 다시 접속할 때 쓰는 최신 표 (로그인 설정이 없으면 null)
+export const getFreshToken = () => (supabase ? freshToken(supabase) : Promise.resolve(null))
+
 // Supabase의 로그인 정보 → 이 게임에 필요한 것만 ({ token, userId } 또는 null)
 const toSession = (s) => (s ? { token: s.access_token, userId: s.user.id } : null)
 

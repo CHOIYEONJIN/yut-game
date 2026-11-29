@@ -157,6 +157,7 @@ export function createHub(io, timing = {}, store = createNullStore()) {
     let person = null // 이 소켓의 사람 (hello를 받은 뒤 정해진다)
 
     let greeting = false // hello를 처리하는 중인지 (로그인 확인을 기다리는 동안 두 번 처리하지 않게)
+    let ready = false // hello 처리가 다 끝났는지 (끝나기 전에 온 다른 메시지는 무시한다)
 
     // 화면에서 온 메시지를 처리하다 오류가 나도 서버 전체가 멈추지 않게 감싼다 (기다리는 처리도 포함)
     const safe = (handler) => (data) => {
@@ -201,6 +202,7 @@ export function createHub(io, timing = {}, store = createNullStore()) {
       person.name = auth ? nickname ?? '' : cleanName(name)
       await loadRecord(person)
       if (person.socket !== socket) return // 기다리는 사이 다른 창이 이어받았다
+      ready = true
       sendMe(person)
 
       // 나가지 않은 게임이 있으면: 방금까지 하던 중이면 바로 이어서, 아니면 이어할지 묻는다
@@ -229,9 +231,9 @@ export function createHub(io, timing = {}, store = createNullStore()) {
       }
     }))
 
-    // hello 전에 온 메시지는 무시한다
+    // hello 처리가 다 끝나기 전에 온 메시지는 무시한다
     const on = (event, handler) =>
-      socket.on(event, safe((data) => person && person.socket === socket && handler(data ?? {})))
+      socket.on(event, safe((data) => ready && person && person.socket === socket && handler(data ?? {})))
 
     // 로그인한 사람이 게임 닉네임을 정한다 (계정에 저장되어 다른 기기에서도 같다)
     on('profile:name', ({ name }) => {

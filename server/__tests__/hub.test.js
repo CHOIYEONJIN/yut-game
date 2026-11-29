@@ -285,3 +285,22 @@ test('저장소가 결과 저장에 실패해도 두 사람 모두 game:over를 
   await waitFor(b, 'game:over', () => true, 25000)
   await waitFor(a, 'where', place('entrance'))
 }, 30000)
+
+test('인사(hello) 처리가 끝나기 전에 보낸 메시지는 무시한다 (기록을 읽는 동안에도)', async () => {
+  const store = await startWithLogin()
+  const slowGet = store.getRecords
+  store.getRecords = async (ids) => {
+    await sleep(150) // 기록 읽기가 느린 상황
+    return slowGet(ids)
+  }
+  const a = connect(`http://localhost:${server.port}`, { forceNew: true, transports: ['websocket'] })
+  sockets.push(a)
+  const seen = []
+  a.onAny((event, data) => seen.push([event, data]))
+  await new Promise((r) => a.on('connect', r))
+  a.emit('hello', { playerId: 'browser-a', name: 'x', token: 'ta' })
+  await sleep(60) // 아직 기록을 읽는 중
+  a.emit('queue:join')
+  await sleep(300)
+  expect(seen.some(([e, d]) => e === 'where' && d.place === 'queue')).toBe(false)
+})

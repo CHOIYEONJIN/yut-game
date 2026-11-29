@@ -3,6 +3,7 @@
 // 메시지 이름은 server/hub.js와 같다.
 import { useEffect, useRef, useState } from 'react'
 import { io } from 'socket.io-client'
+import { getFreshToken } from './auth.js'
 
 // 접속할 서버 주소: 빌드할 때 VITE_SERVER_URL로 정한다. 없으면 내 컴퓨터의 서버.
 export const SERVER_URL = import.meta.env.VITE_SERVER_URL || 'http://localhost:3001'
@@ -34,9 +35,13 @@ export function useServer(identity, session = null) {
     let replaced = false
     const wake = setTimeout(() => setStatus((s) => (s === 'connecting' ? 'waking' : s)), WAKE_MS)
 
-    socket.on('connect', () => {
+    socket.on('connect', async () => {
       setStatus('online')
-      socket.emit('hello', { playerId: identity.playerId, name: identity.name, resume: inGameRef.current, token: tokenRef.current })
+      // 로그인했으면 접속할 때마다 최신 표를 받아서 보낸다.
+      // (창을 오래 숨겼다 돌아오면 가지고 있던 표가 만료됐을 수 있고, 그대로 보내면 손님으로 들어가 버린다)
+      const token = userId ? (await getFreshToken()) ?? tokenRef.current : null
+      if (!socket.connected) return
+      socket.emit('hello', { playerId: identity.playerId, name: identity.name, resume: inGameRef.current, token })
     })
     socket.on('disconnect', () => {
       if (!replaced) setStatus('connecting')
