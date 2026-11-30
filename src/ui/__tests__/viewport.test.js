@@ -1,6 +1,6 @@
 // 무조건 가로로 보여 주기(orient)와 화면 크기 지켜보기 자동 검사
 import { test, expect, vi } from 'vitest'
-import { orient, stageStyle, watchViewport } from '../useViewport.js'
+import { orient, stageStyle, watchViewport, recheck } from '../useViewport.js'
 
 const raw = (width, height, touch, safe = { top: 0, right: 0, bottom: 0, left: 0 }) => ({ width, height, touch, safe })
 
@@ -46,4 +46,19 @@ test('크기, 방향, 터치 여부가 바뀌면 알려 주고, 그만 보면 �
   win.dispatchEvent(new Event('resize'))
   media.dispatchEvent(new Event('change'))
   expect(update).toHaveBeenCalledTimes(3)
+})
+
+test('돌린 순간에는 옛 크기를 알려 주는 기기가 있어서, 조금 뒤에 몇 번 더 잰다', () => {
+  vi.useFakeTimers()
+  const update = vi.fn()
+  const { run, stop } = recheck(update)
+  run()
+  expect(update).toHaveBeenCalledTimes(1)
+  vi.advanceTimersByTime(1000)
+  expect(update).toHaveBeenCalledTimes(4)
+  run()
+  stop()
+  vi.advanceTimersByTime(1000)
+  expect(update).toHaveBeenCalledTimes(5)
+  vi.useRealTimers()
 })

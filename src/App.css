@@ -978,8 +978,15 @@ body {
   overscroll-behavior: none;
 }
 
-.stage {
+.stage-root {
   position: fixed;
+  inset: 0;
+  overflow: hidden;
+  contain: strict;
+}
+
+.stage {
+  position: absolute;
   left: 0;
   top: 0;
   overflow: hidden;

@@ -51,8 +51,37 @@ export function watchViewport(update, win = window) {
   }
 }
 
+// 지금 한 번 재고, 조금 뒤에 몇 번 더 잰다.
+// 휴대폰을 돌린 순간에는 옛 크기를 알려 주는 기기가 있어서, 한 번만 재면 화면이 옛 방향으로 남는다.
+export function recheck(update, delays = [100, 300, 700]) {
+  let timers = []
+  const stop = () => timers.forEach(clearTimeout)
+  const run = () => {
+    stop()
+    update()
+    timers = delays.map((ms) => setTimeout(update, ms))
+  }
+  return { run, stop }
+}
+
+// 달라진 것이 있을 때만 새 값으로 바꾼다 (쓸데없이 다시 그리지 않게)
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+
 export function useViewport() {
   const [viewport, setViewport] = useState(read)
-  useEffect(() => watchViewport(() => setViewport(read())), [])
+  useEffect(() => {
+    const { run, stop } = recheck(() =>
+      setViewport((old) => {
+        const now = read()
+        return same(old, now) ? old : now
+      }),
+    )
+    run()
+    const unwatch = watchViewport(run)
+    return () => {
+      unwatch()
+      stop()
+    }
+  }, [])
   return viewport
 }

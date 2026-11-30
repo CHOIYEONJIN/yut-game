@@ -14,8 +14,11 @@ export default function Stage({ children }) {
   const viewport = orient(raw, upright)
   return (
     <StageContext.Provider value={{ viewport, setUpright }}>
-      <div className="stage" style={stageStyle(viewport)}>
-        {children}
+      {/* 무대가 화면보다 커지면 휴대폰 브라우저가 스스로 축소해서 크기를 잘못 알려 준다. 그래서 화면 크기의 상자에 가둔다 */}
+      <div className="stage-root">
+        <div className="stage" style={stageStyle(viewport)}>
+          {children}
+        </div>
       </div>
     </StageContext.Provider>
   )

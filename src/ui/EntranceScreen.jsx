@@ -10,7 +10,7 @@ import YutSticks from './YutSticks.jsx'
 
 // 현판 아래에 놓인 윷가락과 말 (장식). 말 자리는 윷판 크기에 대한 비율
 const DECO_STICKS = { faces: [true, false, true, true], out: [false, false, false, false] }
-const DECO_PIECES = [[-0.3, 0.62], [-0.02, 0.42], [0.76, 0.42], [1.04, 0.62]]
+const DECO_PIECES = [[-0.38, 0.66], [-0.22, 0.38], [0.96, 0.38], [1.12, 0.66]]
 
 // onCreate(isPublic): 방 만들기, onQuick(): 빠른 대전, onJoin(code): 초대코드로 입장
 // loggedIn: 로그인했는지, onSignIn: 로그인 버튼(로그인을 쓸 수 있을 때만), onSignOut: 로그아웃
