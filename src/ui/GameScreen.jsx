@@ -1,5 +1,5 @@
-// 게임 화면 (온라인): 가로 3칸 — 왼쪽 플레이어 목록 | 가운데 윷판 | 오른쪽 패널(차례, 남은 시간, 윷가락, 모인 결과)
-// 좁은 화면에서는 윷판 → 패널 → 플레이어 목록 순서로 위아래로 쌓는다 (배치는 App.css의 .game)
+// 게임 화면 (온라인): 왼쪽 윷판과 출발 대기 | 오른쪽 조작부 | 맨 아래 플레이어 바
+// 자리는 gameLayout.js가 화면 크기에 맞춰 계산한다 (스크롤 없이 한 화면에)
 // 규칙 판단은 서버가 한다. 이 화면은 서버가 보낸 게임 모습(view)을 그리고,
 // 내 차례일 때 고른 행동(던지기, 이동)을 onAction으로 서버에 보낼 뿐이다.
 import { useEffect, useRef, useState } from 'react'
@@ -7,9 +7,13 @@ import Board from './Board.jsx'
 import { getLegalMoves } from '../rules/game.js'
 import { RESULT_LABELS } from '../rules/yut.js'
 import { stacksOnOwnPiece, pieceChoices } from './selection.js'
-import YutSticks from './YutSticks.jsx'
-import HomeTray from './HomeTray.jsx'
-import PieceIcon from './PieceIcon.jsx'
+import { gameLayout } from './gameLayout.js'
+import { useViewport, needsRotate } from './useViewport.js'
+import ThrowPanel from './ThrowPanel.jsx'
+import HomeDock from './HomeDock.jsx'
+import FinishSpot from './FinishSpot.jsx'
+import PlayerBar from './PlayerBar.jsx'
+import RotateNotice from './RotateNotice.jsx'
 import { useCountdown } from './useCountdown.js'
 
 // 윷가락이 날아가서 멈추기까지의 시간 (밀리초). 서버의 rollMs와 맞춘다.
@@ -104,112 +108,92 @@ export default function GameScreen({ view, mySeat, onAction, onLeave }) {
     onAction(action)
   }
 
+  // 도착 칸이나 완주 자리를 누르면 그 이동을 서버에 보낸다
+  const chooseTarget = (key) => {
+    const { resultIndex, pieceId, route } = choices[Number(key)].move
+    act({ type: 'move', move: { resultIndex, pieceId, route } })
+  }
+
   const isMe = state.current === mySeat
+  const viewport = useViewport()
+  const layout = gameLayout(viewport)
+
+  // 버튼 자리에 무엇을 보여 줄지
+  const stage =
+    canAct && state.phase === 'throw' ? 'throw' : moves.length === 0 ? 'wait' : pickedPiece === null ? 'pick' : 'target'
+  const waitingText = rolling ? '던지는 중…' : isMe ? '' : `${player.name}의 차례를 기다리는 중…`
 
   return (
     <div className="game">
-      <div className="game-board">
+      <div className="game-board" style={layout.board}>
         <Board
           state={state}
           clickablePieceIds={clickableIds}
           selectedPieceId={pickedPiece}
           targets={targets}
+          hitRadius={Math.ceil((22 * 700) / Math.max(1, layout.board.width))}
           onPieceClick={setPickedPiece}
-          onTargetClick={(key) => {
-            const { resultIndex, pieceId, route } = choices[Number(key)].move
-            act({ type: 'move', move: { resultIndex, pieceId, route } })
-          }}
+          onTargetClick={chooseTarget}
         />
       </div>
 
-      <aside className="panel">
-        <h2 className="turn">
-          <PieceIcon color={player.color} owner={state.current} size={24} />
-          {isMe ? '내 차례' : `${player.name} 차례`}
-        </h2>
-        {shown.auto && <p className="auto-note">자동 진행 중</p>}
-        {seconds !== null && !shown.auto && (
-          <p className={seconds <= 10 ? 'time-left urgent' : 'time-left'} role="timer">
-            남은 시간 {seconds}초
-          </p>
-        )}
+      <button
+        type="button"
+        className="leave"
+        style={layout.leave}
+        onClick={() => {
+          if (window.confirm('정말 게임에서 나갈까요? 내 자리는 끝까지 컴퓨터가 둡니다')) onLeave()
+        }}
+      >
+        나가기
+      </button>
 
-        {state.message && <p className="message" role="status">{state.message}</p>}
+      <div className="game-finish" style={layout.finish}>
+        <FinishSpot target={targets.find((t) => t.finishes)} onClick={chooseTarget} />
+      </div>
 
-        {/* 윷가락 그림: 굴러가는 중이면 새 결과의 모양을, 아니면 마지막 결과를 보여 준다 */}
-        <YutSticks
-          sticks={rollingSticks ?? state.lastSticks}
-          rolling={rolling}
-          rollKey={rollKey}
-          rollMs={ROLL_MS}
-          wobbleIndex={wobbleIndex}
-          wobbleMs={WOBBLE_MS}
-          resultLabel={state.lastThrow ? RESULT_LABELS[state.lastThrow] : null}
-        />
-
-        {/* 던지기 단계 */}
-        {state.phase === 'throw' &&
-          (canAct ? (
-            <button type="button" className="primary throw" onClick={() => act({ type: 'throw' })}>
-              윷 던지기
-            </button>
-          ) : (
-            <p className="hint">{rolling ? '던지는 중…' : isMe ? '' : `${player.name}의 차례를 기다리는 중…`}</p>
-          ))}
-
-        {/* 모인 결과 */}
-        {state.pool.length > 0 && (
-          <div className="pool">
-            <p className="hint">{state.phase === 'throw' ? '한 번 더 던지세요. 모인 결과:' : '모인 결과:'}</p>
-            {/* 보여 주기만 한다. 어떤 결과를 쓸지는 말을 고른 뒤 갈 자리를 누르면 정해진다 */}
-            <div className="pool-list">
-              {state.pool.map((r, i) => (
-                <span key={i} className="chip static">
-                  {RESULT_LABELS[r]}
-                </span>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* 이동 단계 안내 */}
-        {state.phase === 'move' && moves.length > 0 && (
-          <div className="move-help">
-            {pickedPiece === null ? (
-              <p className="hint">움직일 말을 고르세요 (판 위는 점선 고리, 대기 공간은 금색 고리가 있는 말)</p>
-            ) : (
-              <>
-                <p className="hint">갈 곳을 고르세요 (깜빡이는 자리, 자리마다 쓸 결과가 적혀 있어요)</p>
-                <button type="button" className="chip" onClick={() => setPickedPiece(null)}>
-                  다른 말 고르기
-                </button>
-              </>
-            )}
-          </div>
-        )}
-
-        <button
-          type="button"
-          className="chip leave"
-          onClick={() => {
-            if (window.confirm('정말 게임에서 나갈까요? 내 자리는 끝까지 컴퓨터가 둡니다')) onLeave()
-          }}
-        >
-          게임 나가기
-        </button>
-      </aside>
-
-      {/* 플레이어 목록 (넓은 화면에서는 왼쪽 칸, 좁은 화면에서는 맨 아래) */}
-      <div className="game-players">
-        <HomeTray
+      <div className="game-home" style={layout.home}>
+        <HomeDock
           state={state}
-          seats={seats}
-          mySeat={mySeat}
           clickablePieceIds={clickableIds}
           selectedPieceId={pickedPiece}
           onPieceClick={setPickedPiece}
+          size={layout.home.width}
         />
       </div>
+
+      <aside className="game-panel" style={layout.panel}>
+        {/* 윷가락 그림: 굴러가는 중이면 새 결과의 모양을, 아니면 마지막 결과를 보여 준다 */}
+        <ThrowPanel
+          title={isMe ? '내 차례' : `${player.name} 차례`}
+          seconds={seconds}
+          auto={shown.auto}
+          message={state.message}
+          messageKey={`${shown.throwSeq}-${state.current}-${state.pool.length}`}
+          pool={state.pool}
+          stage={stage}
+          sticksProps={{
+            sticks: rollingSticks ?? state.lastSticks,
+            rolling,
+            rollKey,
+            rollMs: ROLL_MS,
+            wobbleIndex,
+            wobbleMs: WOBBLE_MS,
+            resultLabel: state.lastThrow ? RESULT_LABELS[state.lastThrow] : null,
+          }}
+          matSize={layout.matSize}
+          buttonHeight={layout.buttonHeight}
+          onThrow={() => act({ type: 'throw' })}
+          onCancel={() => setPickedPiece(null)}
+          waitingText={waitingText}
+        />
+      </aside>
+
+      <div className="game-bar" style={layout.bar}>
+        <PlayerBar state={state} seats={seats} mySeat={mySeat} />
+      </div>
+
+      {needsRotate(viewport) && <RotateNotice />}
     </div>
   )
 }

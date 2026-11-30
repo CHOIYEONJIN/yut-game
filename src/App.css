@@ -317,80 +317,336 @@ button {
   padding: 20px;
 }
 
-/* 좁은 화면 (세로로 든 휴대폰 등): 윷판 → 패널 → 플레이어 목록을 위아래로 쌓는다 */
+/* 화면 전체를 쓰고 스크롤하지 않는다. 안의 자리는 gameLayout.js가 px로 정한다 */
 .game {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+
+.game-board,
+.game-finish,
+.game-home,
+.game-panel,
+.game-bar,
+.leave {
+  position: absolute;
+  box-sizing: border-box;
+}
+
+.leave {
+  background: rgba(24, 34, 58, 0.9);
+  color: var(--text);
+  border: 1px solid var(--muted);
+  border-radius: 6px;
+  padding: 0;
+  font-size: 0.9rem;
+}
+
+/* 오른쪽 조작부 */
+.game-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 8px;
+  background: rgba(24, 34, 58, 0.85);
+}
+
+.panel-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  height: 22px;
+  line-height: 22px;
+  padding: 0 4px;
+  box-sizing: border-box;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.panel-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 700;
+}
+
+.pool-line {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  height: 34px;
+}
+
+.pool-line .chip {
+  background: var(--gold);
+  border: none;
+  border-radius: 6px;
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 30px;
+  padding: 0 10px;
+  white-space: nowrap;
+}
+
+/* 결과가 많이 쌓이면 작게 해서 한 줄에 넣는다 */
+.pool-line.many {
+  gap: 3px;
+}
+
+.pool-line.many .chip {
+  flex: 0 1 auto;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 26px;
+  padding: 0 5px;
+}
+
+.plate {
+  position: relative;
+  flex: none;
+}
+
+.plate .yut-area {
+  position: relative;
+  margin: 0;
+}
+
+.plate .yut-svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* 결과 글자: 나무판 아래쪽에 겹친다 */
+.plate .yut-result {
+  position: absolute;
+  inset: auto 0 2px;
+  margin: 0;
+  font-size: 1.7rem;
+  min-height: 0;
+  line-height: 1.1;
+  color: #fff;
+  -webkit-text-stroke: 5px var(--ink);
+  paint-order: stroke fill;
+  pointer-events: none;
+}
+
+.plate-notes {
+  position: absolute;
+  inset: 0 -4px auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.plate-notes .message {
+  margin: 0;
+  padding: 3px 8px;
+  border: none;
+  border-radius: 6px;
+  background: rgba(24, 34, 58, 0.95);
+  font-size: 13px;
+  line-height: 1.3;
+  word-break: keep-all;
+}
+
+.plate-notes .message:empty {
+  display: none;
+}
+
+.gauge-space {
+  flex: none;
+  margin-top: auto;
+}
+
+.action {
+  flex: none;
+  width: 100%;
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-areas:
-    'board'
-    'panel'
-    'players';
-  gap: 16px;
-  padding: 16px;
-  max-width: 640px;
-  margin: 0 auto;
 }
 
-.game-board {
-  grid-area: board;
+.action .throw,
+.action .cancel {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border-radius: 8px;
+  font-size: 19px;
+  font-weight: 700;
 }
 
-.game .panel {
-  grid-area: panel;
+.action .say {
+  margin: 0;
+  place-self: center;
+  font-size: 14px;
+  text-align: center;
+  word-break: keep-all;
 }
 
-.game-players {
-  grid-area: players;
+/* 출발 대기 */
+.home-dock {
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: rgba(24, 34, 58, 0.9);
+  border: 2px solid #6b4424;
+  border-radius: 6px;
+  color: var(--text);
 }
 
-.game-players .tray {
-  margin-top: 0;
+.home-dock:disabled {
+  cursor: default;
 }
 
-/* 넓은 가로 화면: 왼쪽 플레이어 목록 | 가운데 윷판 | 오른쪽 패널. 스크롤 없이 한 화면에 꽉 차게 */
-@media (min-width: 1000px) and (min-aspect-ratio: 4/3) {
-  .game {
-    grid-template-columns: minmax(220px, 280px) minmax(0, 1fr) minmax(280px, 340px);
-    grid-template-areas: 'players board panel';
-    align-items: start;
-    max-width: 1700px;
-    height: 100vh;
-    box-sizing: border-box;
-  }
-
-  /* 윷판은 화면 높이에 맞춰 최대한 크게 (가로세로 비율은 그대로) */
-  .game-board {
-    display: flex;
-    justify-content: center;
-    height: 100%;
-  }
-
-  .game .board {
-    width: 100%;
-    max-width: none;
-    height: 100%;
-    max-height: calc(100vh - 32px);
-  }
-
-  /* 패널이 화면보다 길어지면 패널 안에서만 스크롤 */
-  .game .panel {
-    max-height: calc(100vh - 32px);
-    overflow-y: auto;
-    box-sizing: border-box;
-  }
+.home-dock.clickable {
+  border-color: var(--gold);
 }
 
-.turn {
+.home-dock.selected {
+  border-color: #fff;
+}
+
+.dock-label {
+  font-size: 11px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.dock-grid {
+  display: grid;
+  grid-template-columns: auto auto;
+}
+
+.dock-cell {
+  display: grid;
+  place-items: center;
+  position: relative;
+}
+
+.dock-cell.empty::after {
+  content: '';
+  width: 60%;
+  height: 60%;
+  border: 2px dashed rgba(169, 177, 198, 0.4);
+  border-radius: 50%;
+  box-sizing: border-box;
+}
+
+/* 완주 자리 */
+.finish-spot {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: rgba(24, 34, 58, 0.95);
+  border: 3px dashed var(--gold);
+  border-radius: 8px;
+  color: var(--text);
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.finish-result {
+  color: var(--gold);
+  font-size: 13px;
+}
+
+/* 맨 아래 플레이어 바: 항상 한 줄 */
+.player-bar {
+  display: flex;
+  gap: 6px;
+  height: 100%;
+}
+
+.pl {
+  flex: 1 1 0;
+  min-width: 0;
+  box-sizing: border-box;
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin: 0 0 16px;
-  font-size: 1.5rem;
+  gap: 4px;
+  padding: 0 6px;
+  background: rgba(24, 34, 58, 0.95);
+  border: 3px solid transparent;
+  border-bottom-color: var(--c);
+  border-radius: 6px;
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
 }
 
-.turn .dot {
-  width: 20px;
-  height: 20px;
+.pl.cur {
+  border-color: var(--gold);
+}
+
+.pl .nm {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pl .me,
+.pl-note {
+  flex: none;
+  font-size: 11px;
+}
+
+.pl-note {
+  padding: 0 4px;
+  border-radius: 4px;
+  background: rgba(169, 177, 198, 0.3);
+}
+
+.pl-note.wait {
+  background: var(--gold);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.pl .dn {
+  flex: none;
+  margin-left: auto;
+  font-size: 12px;
+}
+
+/* 세로로 들었을 때 */
+.rotate-notice {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  background: rgba(24, 34, 58, 0.97);
+  color: var(--muted);
+}
+
+.rotate-title {
+  color: var(--text);
+  font-size: 1.4rem;
+  font-weight: 700;
+  margin: 0;
 }
 
 .message {
@@ -400,25 +656,9 @@ button {
   margin: 0 0 16px;
 }
 
-.throw {
-  width: 100%;
-  margin-bottom: 16px;
-}
-
 .hint {
   color: var(--muted);
   margin: 0 0 8px;
-}
-
-.pool,
-.move-help {
-  margin-bottom: 16px;
-}
-
-.pool-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
 }
 
 .waiting-badge {
@@ -438,7 +678,7 @@ button {
   stroke-width: 8px;
 }
 
-/* ---------- 윷가락과 멍석 ---------- */
+/* ---------- 윷가락과 나무판 ---------- */
 .yut-area {
   margin: 0 0 12px;
   text-align: center;
@@ -454,50 +694,33 @@ button {
   overflow: visible;
 }
 
-/* 멍석 (픽셀 그림체) */
+/* 둥근 나무판 (픽셀 그림체) */
 .mat rect {
   shape-rendering: crispEdges;
 }
 
-.mat-outline {
-  fill: #3d2414;
+.plate-outline {
+  fill: #2b1a0e;
 }
 
-.mat-rope {
-  fill: #8a6530; /* 새끼줄 가장자리 */
+.plate-bark {
+  fill: #6b4424;
 }
 
-.mat-rope-light {
-  fill: #b08a4a;
+.plate-bark-dark {
+  fill: #4e2f17;
 }
 
-.mat-line {
-  fill: #7a5a2a; /* 짚 줄 사이 틈 */
+.plate-wood {
+  fill: #d8ab72;
 }
 
-/* 짚 가닥 두 가지 색 (a: 밝은 짚, b: 조금 어두운 짚) */
-.mat-a {
-  fill: #cfa964;
+.plate-ring {
+  fill: #c9975c;
 }
 
-.mat-a-light {
-  fill: #e0c07c;
-}
-
-.mat-a-dark {
-  fill: #b8904f;
-}
-
-.mat-b {
-  fill: #c19b57;
-}
-
-.mat-b-light {
-  fill: #d4b36e;
-}
-
-.mat-b-dark {
-  fill: #a98244;
+.plate-grain {
+  fill: #cf9f66;
 }
 
 /* 윷가락 그림자 */
@@ -601,78 +824,6 @@ button {
   }
 }
 
-/* ---------- 판 옆 대기 공간 ---------- */
-.tray {
-  display: grid;
-  gap: 6px;
-  margin-top: 12px;
-}
-
-.tray-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 14px;
-  padding: 8px 12px;
-  border-radius: 8px;
-  background: var(--indigo-deep);
-}
-
-.tray-row.current {
-  outline: 2px solid rgba(226, 178, 74, 0.6);
-}
-
-.tray-name {
-  font-weight: 700;
-  min-width: 6em;
-}
-
-.tray-slots {
-  display: flex;
-  gap: 8px;
-}
-
-.stone,
-.slot {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  box-sizing: border-box;
-}
-
-.stone {
-  border: none;
-  background: none;
-  padding: 0;
-  display: inline-flex;
-}
-
-.stone:disabled {
-  cursor: default;
-}
-
-/* 고를 수 있는 돌: 돌과 고리 사이에 바탕색 틈을 두어 노란 돌에서도 금색 고리가 구분되게 한다 */
-.stone.clickable {
-  box-shadow: 0 0 0 3px var(--indigo-deep), 0 0 0 6px var(--gold);
-}
-
-.stone.selected {
-  box-shadow: 0 0 0 3px var(--indigo-deep), 0 0 0 7px #fff;
-}
-
-.slot {
-  border: 2px dashed rgba(169, 177, 198, 0.45);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 700;
-}
-
-.slot.done {
-  border-style: solid;
-  border-width: 3px;
-}
-
 /* ---------- 입구, 빠른대전 대기, 친선대전 방 ---------- */
 .menu {
   display: grid;
@@ -757,9 +908,8 @@ button {
 }
 
 /* ---------- 온라인 게임 ---------- */
-.auto-note,
-.seat-badge {
-  background: rgba(169, 177, 198, 0.2);
+.auto-note {
+  background: rgba(24, 34, 58, 0.9);
   color: var(--text);
   font-size: 0.85rem;
   font-weight: 700;
@@ -767,13 +917,7 @@ button {
   border-radius: 999px;
 }
 
-.auto-note {
-  display: inline-block;
-  margin: 0 0 12px;
-}
-
 .time-left {
-  margin: 0 0 12px;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
@@ -781,10 +925,6 @@ button {
 .time-left.urgent {
   color: var(--gold);
   font-weight: 700;
-}
-
-.leave {
-  margin-top: 8px;
 }
 
 /* ---------- 윷 던지기 연습 화면 (?yut-test) ---------- */
