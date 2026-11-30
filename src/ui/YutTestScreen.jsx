@@ -2,12 +2,14 @@
 // 게임 없이 윷 던지는 움직임만 계속 다시 볼 수 있다. 결과는 이 화면에서 무작위로 정한다.
 import { useRef, useState } from 'react'
 import { throwSticks, RESULT_LABELS } from '../rules/yut.js'
+import { useUpright } from './Stage.jsx'
 import YutSticks from './YutSticks.jsx'
 
 const ROLL_MS = 1400 // 게임 화면(GameScreen.jsx)과 같은 시간
 const WOBBLE_MS = 500
 
 export default function YutTestScreen() {
+  useUpright()
   const [sticks, setSticks] = useState(null)
   const [result, setResult] = useState(null)
   const [rolling, setRolling] = useState(false)

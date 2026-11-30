@@ -1,9 +1,21 @@
 // 지금 화면의 크기, 노치(피해야 하는 가장자리), 손가락으로 쓰는 기기인지를 알려 주는 훅
+// 그리고 세로로 든 휴대폰에서도 무조건 가로로 보이게 하는 계산
 import { useEffect, useState } from 'react'
 
-// 세로로 든 휴대폰·태블릿이면 회전 안내를 띄운다. PC의 좁고 긴 창에는 띄우지 않는다
-export function needsRotate({ width, height, touch }) {
-  return touch && height > width
+// 실제 화면(raw) → 우리가 그릴 화면.
+// 휴대폰·태블릿을 세로로 들었으면 가로세로를 바꿔서 그리고, 통째로 오른쪽으로 90도 돌린다 (PC의 좁고 긴 창은 돌리지 않는다).
+// upright: 닉네임 입력처럼 폰 키보드를 쓰는 화면이라 돌리지 않아야 하는지
+export function orient(raw, upright) {
+  const rotated = !upright && raw.touch && raw.height > raw.width
+  if (!rotated) return { ...raw, rotated }
+  const s = raw.safe
+  // 오른쪽으로 90도 돌리면: 휴대폰의 위 → 화면의 왼쪽, 오른쪽 → 위, 아래 → 오른쪽, 왼쪽 → 아래
+  return { ...raw, width: raw.height, height: raw.width, safe: { left: s.top, top: s.right, right: s.bottom, bottom: s.left }, rotated }
+}
+
+// 화면 전체를 감싸는 상자의 크기와 돌림
+export function stageStyle({ width, height, rotated }) {
+  return { width, height, transform: rotated ? `translateX(${height}px) rotate(90deg)` : undefined, '--stage-h': `${height}px` }
 }
 
 // 노치 폭은 CSS(env)로만 알 수 있어서, 보이지 않는 요소에 여백으로 넣고 그 값을 읽는다
@@ -14,12 +26,7 @@ function readSafeArea() {
   document.body.append(probe)
   const style = getComputedStyle(probe)
   const px = (value) => Math.ceil(parseFloat(value) || 0)
-  const safe = {
-    top: px(style.paddingTop),
-    right: px(style.paddingRight),
-    bottom: px(style.paddingBottom),
-    left: px(style.paddingLeft),
-  }
+  const safe = { top: px(style.paddingTop), right: px(style.paddingRight), bottom: px(style.paddingBottom), left: px(style.paddingLeft) }
   probe.remove()
   return safe
 }

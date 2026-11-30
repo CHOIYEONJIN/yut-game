@@ -1,0 +1,13 @@
+{
+  "name": "윷놀이",
+  "short_name": "윷놀이",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#1f2b47",
+  "theme_color": "#1f2b47",
+  "icons": [{ "src": "./app-icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }]
+}

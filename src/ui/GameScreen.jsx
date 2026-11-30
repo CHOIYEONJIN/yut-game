@@ -10,14 +10,14 @@ import { stacksOnOwnPiece, pieceChoices, isCancelTap, routeText } from './select
 import { STEP_MS, MOVE_END_MS, moveFrames } from '../rules/motion.js'
 import { takeNext, hidePieces, sameMoment } from './playback.js'
 import { gameLayout } from './gameLayout.js'
-import { useViewport, needsRotate } from './useViewport.js'
+import { useStage } from './Stage.jsx'
 import { sound } from './sound.js'
 import TurnToast from './TurnToast.jsx'
 import ThrowPanel from './ThrowPanel.jsx'
 import HomeDock from './HomeDock.jsx'
 import FinishSpot from './FinishSpot.jsx'
 import PlayerBar from './PlayerBar.jsx'
-import RotateNotice from './RotateNotice.jsx'
+import ConfirmDialog from './ConfirmDialog.jsx'
 import { useCountdown } from './useCountdown.js'
 
 // 윷가락이 날아가서 멈추기까지의 시간 (밀리초). 서버의 rollMs와 맞춘다.
@@ -161,8 +161,8 @@ export default function GameScreen({ view, mySeat, onAction, onLeave }) {
   const drawn = hidePieces(state, moving?.ids ?? [])
 
   const isMe = state.current === mySeat
-  const viewport = useViewport()
-  const layout = gameLayout(viewport)
+  const layout = gameLayout(useStage())
+  const [leaving, setLeaving] = useState(false) // 정말 나갈지 묻는 중인지
 
   // 버튼 자리에 무엇을 보여 줄지
   const stage =
@@ -189,9 +189,7 @@ export default function GameScreen({ view, mySeat, onAction, onLeave }) {
         type="button"
         className="leave"
         style={layout.leave}
-        onClick={() => {
-          if (window.confirm('정말 게임에서 나갈까요? 내 자리는 끝까지 컴퓨터가 둡니다')) onLeave()
-        }}
+        onClick={() => setLeaving(true)}
       >
         나가기
       </button>
@@ -240,7 +238,15 @@ export default function GameScreen({ view, mySeat, onAction, onLeave }) {
         <PlayerBar state={state} seats={seats} mySeat={mySeat} />
       </div>
 
-      {needsRotate(viewport) && <RotateNotice />}
+      {leaving && (
+        <ConfirmDialog
+          text="정말 게임에서 나갈까요? 내 자리는 끝까지 컴퓨터가 둡니다"
+          yes="나가기"
+          no="계속하기"
+          onYes={onLeave}
+          onNo={() => setLeaving(false)}
+        />
+      )}
     </div>
   )
 }

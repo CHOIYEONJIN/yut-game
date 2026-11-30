@@ -1,105 +1,78 @@
-// 로비: 방 만들기(공개/비공개) · 빠른 대전 · 초대코드로 입장
+// 로비: 빠른 대전 · 방 만들기(공개/비공개) · 초대코드로 입장
 import { useState } from 'react'
+import { PLAYER_COLORS } from '../rules/game.js'
+import { Fit, Plank, PlankButton } from './Plank.jsx'
+import { lobbyLayout } from './lobbyLayout.js'
+import CodeScreen from './CodeScreen.jsx'
 import LoginButtons from './LoginButtons.jsx'
+import PieceIcon from './PieceIcon.jsx'
+import YutSticks from './YutSticks.jsx'
 
-// 서버가 보낸 에러 코드를 화면 문구로 바꾼다
-const ROOM_ERRORS = {
-  NOT_FOUND: '없는 초대코드예요',
-  FULL: '방이 꽉 찼어요 (4명)',
-  STARTED: '이미 게임을 시작한 방이에요',
-}
+// 현판 아래에 놓인 윷가락과 말 (장식). 말 자리는 윷판 크기에 대한 비율
+const DECO_STICKS = { faces: [true, false, true, true], out: [false, false, false, false] }
+const DECO_PIECES = [[-0.3, 0.62], [-0.02, 0.42], [0.76, 0.42], [1.04, 0.62]]
 
 // onCreate(isPublic): 방 만들기, onQuick(): 빠른 대전, onJoin(code): 초대코드로 입장
 // loggedIn: 로그인했는지, onSignIn: 로그인 버튼(로그인을 쓸 수 있을 때만), onSignOut: 로그아웃
 // startMenu: 처음에 펼쳐 둘 메뉴 (null이면 버튼 세 개, 'create' 방 만들기, 'code' 초대코드로 입장)
-export default function EntranceScreen({ name, error, onQuick, onCreate, onJoin, loggedIn = false, onSignIn, onSignOut, startMenu = null }) {
+export default function EntranceScreen({ startMenu = null, onJoin, error, ...rest }) {
   const [menu, setMenu] = useState(startMenu)
-  const [code, setCode] = useState('')
+  if (menu === 'code') return <CodeScreen error={error} onJoin={onJoin} onBack={() => setMenu(null)} />
+  return <Lobby {...rest} creating={menu === 'create'} setMenu={setMenu} />
+}
 
-  const join = (e) => {
-    e.preventDefault()
-    if (code.trim()) onJoin(code.trim().toUpperCase())
-  }
-  const back = (
-    <button type="button" className="chip" onClick={() => setMenu(null)}>
-      뒤로
-    </button>
-  )
-
+function Lobby({ name, onQuick, onCreate, loggedIn = false, onSignIn, onSignOut, creating, setMenu }) {
+  // 방 만들기를 누르면 같은 자리의 팻말이 공개방/비공개방으로 바뀐다. 인원은 대기실에서 방장이 컴퓨터로 조절한다
+  const items = creating
+    ? [
+        { label: '공개방', sub: '누구나 들어와요', icon: 'sun', tone: 'red', onClick: () => onCreate(true) },
+        { label: '비공개방', sub: '초대코드로만 들어와요', icon: 'lock', tone: 'wood', onClick: () => onCreate(false) },
+        { label: '뒤로', tone: 'night', onClick: () => setMenu(null) },
+      ]
+    : [
+        { label: '빠른 대전', sub: '공개방으로 바로 입장', icon: 'bolt', tone: 'red', onClick: () => onQuick() },
+        { label: '방 만들기', sub: '공개방 · 비공개방', icon: 'home', tone: 'wood', onClick: () => setMenu('create') },
+        { label: '초대코드로 입장', sub: '친구가 알려준 코드', icon: 'key', tone: 'wood', onClick: () => setMenu('code') },
+      ]
   return (
-    <div className="setup">
-      <h1 className="title">윷놀이</h1>
-      <p className="hint">{name}님, 어떻게 할까요?</p>
-
-      {menu === null && (
-        <div className="menu">
-          <button type="button" className="primary" onClick={() => setMenu('create')}>
-            방 만들기
-          </button>
-          <button type="button" className="primary" onClick={() => onQuick()}>
-            빠른 대전
-          </button>
-          <button type="button" className="primary" onClick={() => setMenu('code')}>
-            초대코드로 입장
-          </button>
-        </div>
-      )}
-
-      {/* 방 만들기: 공개/비공개만 고른다. 인원은 방에서 방장이 컴퓨터를 넣고 빼서 조절한다 */}
-      {menu === 'create' && (
-        <div className="menu">
-          <button type="button" className="primary" onClick={() => onCreate(true)}>
-            공개방
-          </button>
-          <p className="hint">누구나 들어올 수 있어요. 초대코드로 친구도 부를 수 있어요.</p>
-          <button type="button" className="primary" onClick={() => onCreate(false)}>
-            비공개방
-          </button>
-          <p className="hint">초대코드를 아는 친구만 들어올 수 있어요.</p>
-          {back}
-        </div>
-      )}
-
-      {menu === 'code' && (
-        <div className="menu">
-          <form className="code-form" onSubmit={join}>
-            <input
-              value={code}
-              maxLength={4}
-              placeholder="예: 4F7K"
-              aria-label="초대코드"
-              autoComplete="off"
-              autoFocus
-              onChange={(e) => setCode(e.target.value.toUpperCase())}
-            />
-            <button type="submit" className="primary" disabled={!code.trim()}>
-              입장
-            </button>
-          </form>
-          {error && (
-            <p className="message" role="alert">
-              {ROOM_ERRORS[error] ?? '들어갈 수 없어요'}
-            </p>
-          )}
-          {back}
-        </div>
-      )}
-      {/* 로그인 상태: 로그인했으면 로그아웃, 손님이면 로그인 권하기 (입구에서만) */}
-      {loggedIn ? (
-        <p className="hint login-status">
-          로그인됨 ·{' '}
-          <button type="button" className="chip small" onClick={onSignOut}>
-            로그아웃
-          </button>
-        </p>
-      ) : (
-        onSignIn && (
-          <div className="login-box">
-            <p className="hint">로그인하면 승률이 기록돼요</p>
-            <LoginButtons onSignIn={onSignIn} />
-          </div>
+    <Fit>
+      {(fit) => {
+        const at = lobbyLayout(fit)
+        return (
+          <>
+            <Plank box={at.name} tone="night" snow={false} className="name-plate">
+              <PieceIcon color={PLAYER_COLORS[0]} owner={0} size={26} />
+              <span className="name-text">
+                <span className="name-main">{name}</span>
+                <span className="name-sub">{loggedIn ? '로그인됨 · 승률 기록 중' : onSignIn ? '손님 · 로그인하면 승률 기록' : '손님'}</span>
+              </span>
+            </Plank>
+            <div className="login-corner" style={at.login}>
+              {loggedIn ? (
+                <button type="button" className="login plain" aria-label="로그아웃" onClick={onSignOut}>
+                  로그아웃
+                </button>
+              ) : (
+                onSignIn && <LoginButtons onSignIn={onSignIn} />
+              )}
+            </div>
+            <Plank box={at.logo} tone="red" seed={5} className="logo" style={{ fontSize: Math.round(at.logo.height * 0.6) }}>
+              <h1>윷놀이</h1>
+            </Plank>
+            <div className="lobby-art" style={at.art} aria-hidden="true">
+              <YutSticks sticks={DECO_STICKS} rolling={false} rollKey={0} size={at.art.width} />
+              {DECO_PIECES.map(([x, y], owner) => (
+                <span key={owner} className="art-piece" style={{ left: `${x * 100}%`, top: `${y * 100}%` }}>
+                  <PieceIcon color={PLAYER_COLORS[owner]} owner={owner} size={Math.round(at.art.width * 0.26)} />
+                </span>
+              ))}
+            </div>
+            {items.map((item, i) => (
+              <PlankButton key={item.label} box={at.buttons[i]} seed={i + 2} {...item} />
+            ))}
+          </>
         )
-      )}
-    </div>
+      }}
+    </Fit>
   )
 }

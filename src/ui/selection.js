@@ -34,7 +34,7 @@ export function pieceChoices(state, moves, pieceId) {
 // 말을 고른 동안 이 자리를 누르면 선택을 취소하는지.
 // 판 밖이면 취소한다. 판 안의 빈 곳은 도착 칸을 살짝 빗나가게 눌러도 선택이 유지되게 취소하지 않는다.
 export function isCancelTap(element) {
-  return !element.closest('.game-board, .finish-spot, .leave, .rotate-notice')
+  return !element.closest('.game-board, .finish-spot, .leave, .dialog-back')
 }
 
 // 화면 읽기 프로그램에 들려줄 길 이름

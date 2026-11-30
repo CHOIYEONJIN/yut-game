@@ -7,6 +7,7 @@ import NameScreen from './ui/NameScreen.jsx'
 import EntranceScreen from './ui/EntranceScreen.jsx'
 import RoomScreen from './ui/RoomScreen.jsx'
 import ResultScreen from './ui/ResultScreen.jsx'
+import NoticeScreen from './ui/NoticeScreen.jsx'
 import GameScreen from './ui/GameScreen.jsx'
 import YutTestScreen from './ui/YutTestScreen.jsx'
 
@@ -18,7 +19,7 @@ export default function App() {
   if (new URLSearchParams(window.location.search).has('yut-test')) return <YutTestScreen />
 
   // 저장된 로그인을 읽는 중
-  if (!auth.ready) return <Notice text="로그인 확인 중…" />
+  if (!auth.ready) return <NoticeScreen text="로그인 확인 중…" />
 
   // 손님이고 닉네임이 없으면 닉네임부터 (로그인한 사람은 닉네임을 서버 계정에서 가져온다)
   if (!auth.session && !identity.name) {
@@ -40,9 +41,9 @@ function Online({ identity, auth }) {
   const server = useServer(identity, auth.session)
   const { status, place, send, me } = server
 
-  if (status === 'replaced') return <Notice text="다른 창에서 접속했습니다" />
-  if (status === 'waking') return <Notice text="서버를 깨우는 중…" sub="처음 접속하면 1분쯤 걸릴 수 있어요" />
-  if (status === 'connecting' || !place) return <Notice text="서버에 연결하는 중…" />
+  if (status === 'replaced') return <NoticeScreen text="다른 창에서 접속했습니다" />
+  if (status === 'waking') return <NoticeScreen text="서버를 깨우는 중…" sub="처음 접속하면 1분쯤 걸릴 수 있어요" />
+  if (status === 'connecting' || !place) return <NoticeScreen text="서버에 연결하는 중…" />
 
   // 처음 로그인한 사람: 게임에서 쓸 닉네임을 정한다 (계정에 저장)
   if (me?.loggedIn && !me.nickname) {
@@ -53,17 +54,13 @@ function Online({ identity, auth }) {
 
   if (server.resumeOffer) {
     return (
-      <div className="setup">
-        <h1 className="title">진행 중인 게임이 있어요</h1>
-        <div className="button-row">
-          <button type="button" className="primary" onClick={() => send('game:resume')}>
-            이어하기
-          </button>
-          <button type="button" className="chip" onClick={() => send('game:leave')}>
-            나가기
-          </button>
-        </div>
-      </div>
+      <NoticeScreen
+        text="진행 중인 게임이 있어요"
+        actions={[
+          ['이어하기', () => send('game:resume')],
+          ['나가기', () => send('game:leave')],
+        ]}
+      />
     )
   }
 
@@ -78,7 +75,7 @@ function Online({ identity, auth }) {
     )
   }
   if (place === 'game') {
-    if (!server.game) return <Notice text="게임을 불러오는 중…" />
+    if (!server.game) return <NoticeScreen text="게임을 불러오는 중…" />
     return (
       <GameScreen
         view={server.game}
@@ -99,15 +96,5 @@ function Online({ identity, auth }) {
       onCreate={(isPublic) => send('room:create', { isPublic })}
       onJoin={(code) => send('room:join', { code })}
     />
-  )
-}
-
-// 가운데에 안내 글 하나만 보여 주는 화면
-function Notice({ text, sub }) {
-  return (
-    <div className="setup" role="status">
-      <h1 className="title">{text}</h1>
-      {sub && <p className="hint">{sub}</p>}
-    </div>
   )
 }

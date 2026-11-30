@@ -43,10 +43,10 @@ test('고르지 않은 말이나 움직일 수 없는 말이면 빈 목록', () 
 // closest만 흉내 낸 가짜 화면 요소
 const fake = (...inside) => ({ closest: (sel) => (sel.split(',').some((x) => inside.includes(x.trim())) ? {} : null) })
 
-test('판 밖을 누르면 취소, 판 안·완주 자리·나가기·회전 안내는 취소가 아니다', () => {
+test('판 밖을 누르면 취소, 판 안·완주 자리·나가기·확인 창은 취소가 아니다', () => {
   expect(isCancelTap(fake('.game'))).toBe(true) // 배경
   for (const cls of ['.game-panel', '.game-bar', '.game-home']) expect(isCancelTap(fake('.game', cls))).toBe(true)
-  for (const cls of ['.game-board', '.finish-spot', '.leave', '.rotate-notice']) expect(isCancelTap(fake('.game', cls))).toBe(false)
+  for (const cls of ['.game-board', '.finish-spot', '.leave', '.dialog-back']) expect(isCancelTap(fake('.game', cls))).toBe(false)
 })
 
 test('중앙에서는 두 길의 도착 칸이 모두 나온다', () => {
