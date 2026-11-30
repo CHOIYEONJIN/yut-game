@@ -31,16 +31,21 @@ const read = () => ({
   touch: window.matchMedia?.('(pointer: coarse)').matches ?? false,
 })
 
+// 화면 크기, 방향, 터치 여부가 바뀔 때마다 update를 부른다. 돌려주는 함수를 부르면 그만 본다
+export function watchViewport(update, win = window) {
+  const coarse = win.matchMedia?.('(pointer: coarse)')
+  win.addEventListener('resize', update)
+  win.addEventListener('orientationchange', update)
+  coarse?.addEventListener?.('change', update)
+  return () => {
+    win.removeEventListener('resize', update)
+    win.removeEventListener('orientationchange', update)
+    coarse?.removeEventListener?.('change', update)
+  }
+}
+
 export function useViewport() {
   const [viewport, setViewport] = useState(read)
-  useEffect(() => {
-    const update = () => setViewport(read())
-    window.addEventListener('resize', update)
-    window.addEventListener('orientationchange', update)
-    return () => {
-      window.removeEventListener('resize', update)
-      window.removeEventListener('orientationchange', update)
-    }
-  }, [])
+  useEffect(() => watchViewport(() => setViewport(read())), [])
   return viewport
 }

@@ -82,3 +82,9 @@ test('플레이어 바: 10글자 이름이 모두 자동이어도 완주 수는 
   expect(count(html, /class="nm"/g)).toBe(4)
   expect(count(html, /class="dn"[^>]*>완주 0\/4</g)).toBe(4)
 })
+
+test('플레이어 바: 이름 묶음과 상태 묶음이 나뉘어 있다 (작은 휴대폰에서 두 줄로 쌓기 위해)', () => {
+  const s = setPiece(createGame(['가나다라마바사아자차', '나']), 0, 'waiting', 0, [0, 19, 0])
+  const html = draw(<PlayerBar state={s} seats={seatsOf(2, 'away')} mySeat={0} />)
+  expect(html).toMatch(/class="pl-who">.*?가나다라마바사아자차.*?\(나\)<\/span><\/span><span class="pl-meta">.*?자동.*?대기 1.*?완주 0\/4/)
+})

@@ -42,8 +42,9 @@ export function gameLayout({ width, height, safe = {} }) {
   const leave = { left: sideLeft, top: boardTop, width: homeW, height: LEAVE_H }
 
   // 조작부 안: 차례 22 + 결과 36 + 나무판 + 게이지 + 버튼 + 간격 24
+  // 나무판은 조작부 너비의 83%까지만: 낙으로 나간 가락이 오른쪽에 놓일 자리를 남긴다
   const buttonHeight = phone ? 64 : 88
-  const matSize = Math.max(0, Math.min(panelW - 8, areaH - 22 - 36 - GAUGE_H - buttonHeight - 24))
+  const matSize = Math.max(0, Math.min(Math.floor(panelW * 0.83), areaH - 22 - 36 - GAUGE_H - buttonHeight - 24))
 
   return { bar, board, finish, home, leave, panel, buttonHeight, matSize }
 }

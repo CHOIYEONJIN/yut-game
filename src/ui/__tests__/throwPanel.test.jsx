@@ -48,5 +48,5 @@ test('남은 시간이 10초 이하면 강조한다', () => {
 test('낙으로 나간 가락은 나무판 밖에 놓인다', () => {
   const sticks = { faces: [true, true, false, false], out: [false, false, false, true] }
   const html = renderToStaticMarkup(<YutSticks sticks={sticks} rolling={false} rollKey={1} size={166} resultLabel="낙" />)
-  expect(html).toContain('translate(190 60)')
+  expect(html).toContain('translate(184 60) rotate(10')
 })

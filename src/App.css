@@ -598,6 +598,22 @@ button {
   border-color: var(--gold);
 }
 
+.pl-who,
+.pl-meta {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.pl-who {
+  flex: 1 1 auto;
+}
+
+.pl-meta {
+  flex: none;
+}
+
 .pl .nm {
   min-width: 0;
   overflow: hidden;
@@ -628,12 +644,25 @@ button {
   font-size: 12px;
 }
 
-/* 작은 휴대폰: 이름이 덜 잘리게 글자와 여백을 줄인다 */
-@media (max-width: 740px) {
+/* 휴대폰과 좁은 창: 칸 안을 두 줄로 쌓는다 (위: 이름, 아래: 상태와 완주 수). 이름과 완주 수가 잘리지 않게 */
+@media (max-height: 499px), (max-width: 1100px) {
   .pl {
-    gap: 2px;
-    padding: 0 2px;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 5px;
+    align-content: center;
+    padding: 0 5px;
     font-size: 12px;
+    line-height: 16px;
+  }
+
+  .pl .piece-icon {
+    grid-row: 1 / span 2;
+  }
+
+  .pl-meta {
+    gap: 3px;
+    line-height: 14px;
   }
 
   .pl .dn {

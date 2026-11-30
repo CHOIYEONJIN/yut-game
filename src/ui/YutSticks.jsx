@@ -20,7 +20,7 @@ const STICK_W = 30
 const STICK_H = 120
 const GAP = 8
 const MAT = { x: 0, y: 0, w: 200, h: 200 } // 나무판 위치와 크기
-const OUT = { x: 190, y: 60 } // 낙: 판 밖으로 나간 가락이 놓이는 곳
+const OUT = { x: 184, y: 60, tilt: 10 } // 낙: 판 밖으로 나간 가락이 놓이는 곳 (화면 밖으로 잘리지 않을 만큼만)
 // 던지기 시작하는 곳: 나무판 가운데 아래쪽 (손에 한 묶음으로 쥐고 있던 자리)
 // 네 가락은 이 자리에서 7px씩 나란히 겹쳐 쥐어져 있다
 const HAND = { x: MAT.x + MAT.w / 2 - STICK_W / 2, y: MAT.y + (MAT.h - STICK_H) / 2 + 30 }
@@ -61,7 +61,7 @@ export default function YutSticks({ sticks, rolling, rollKey, resultLabel, rollM
     // 나무판 위 자리. 판 밖으로 나간 가락은 나무판 오른쪽 바깥에 비스듬히 놓는다
     const x = out[i] ? OUT.x : startX + i * (STICK_W + GAP)
     const y = out[i] ? OUT.y : MAT.y + (MAT.h - STICK_H) / 2
-    const tilt = out[i] ? 28 : (i - 1.5) * 4 // 살짝 삐뚤게 놓아 손으로 던진 느낌
+    const tilt = out[i] ? OUT.tilt : (i - 1.5) * 4 // 살짝 삐뚤게 놓아 손으로 던진 느낌
     const plan = motionsRef.current[i]
     const motion = plan?.motion
     // 가락마다 자기 시간(span)에 맞춰 움직인다

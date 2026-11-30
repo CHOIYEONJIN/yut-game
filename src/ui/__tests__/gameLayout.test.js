@@ -39,3 +39,9 @@ test('출발 대기는 윷판 오른쪽 아래 바로 바깥, 완주 자리는 �
   expect(finish.left).toBe(home.left)
   expect(home.top - (finish.top + finish.height)).toBeLessThanOrEqual(6)
 })
+
+test.each(SIZES)('%i×%i: 낙으로 나간 가락(나무판 너비의 1.12배까지)이 화면 밖으로 잘리지 않는다', (width, height, safe) => {
+  const { panel, matSize } = gameLayout({ width, height, safe })
+  const matLeft = panel.left + (panel.width - matSize) / 2
+  expect(matLeft + matSize * 1.12).toBeLessThanOrEqual(width - (safe?.right ?? 0))
+})
