@@ -8,7 +8,7 @@ import { getLegalMoves } from '../rules/game.js'
 import { RESULT_LABELS } from '../rules/yut.js'
 import { stacksOnOwnPiece, pieceChoices, isCancelTap, routeText } from './selection.js'
 import { STEP_MS, MOVE_END_MS, moveFrames } from '../rules/motion.js'
-import { takeNext, hidePieces } from './playback.js'
+import { takeNext, hidePieces, sameMoment } from './playback.js'
 import { gameLayout } from './gameLayout.js'
 import { useViewport, needsRotate } from './useViewport.js'
 import { sound } from './sound.js'
@@ -54,8 +54,10 @@ export default function GameScreen({ view, mySeat, onAction, onLeave }) {
 
   useEffect(() => {
     const show = (next) => {
+      const same = sameMoment(shownRef.current, next)
       shownRef.current = next
       setShown(next)
+      if (same) return // 누가 끊기거나 돌아온 소식뿐: 고르던 것을 그대로 둔다
       setPickedPiece(null)
       setSent(false)
     }
@@ -111,7 +113,7 @@ export default function GameScreen({ view, mySeat, onAction, onLeave }) {
   const player = state.players[state.current]
   const rolling = Boolean(rollingSticks)
   // 내가 지금 조작할 수 있는지: 최신 모습이고, 내 차례이고, 컴퓨터가 대신 두는 중이 아님
-  const canAct = !rolling && !moving && !sent && shown === view && state.current === mySeat && !shown.auto && state.phase !== 'over'
+  const canAct = !rolling && !moving && !sent && sameMoment(shown, view) && state.current === mySeat && !shown.auto && state.phase !== 'over'
   const seconds = useCountdown(rolling || moving ? null : shown.turnMsLeft, shown)
 
   const moves = canAct ? getLegalMoves(state) : []

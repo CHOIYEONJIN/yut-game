@@ -19,6 +19,18 @@ export function takeNext(queue, shown, hidden) {
   return { next, anim: null }
 }
 
+// 두 모습이 게임에서 같은 순간인지 (누가 끊기거나 돌아온 소식만 다르고 던지기·이동·차례는 그대로).
+// 같은 순간이면 누르고 있던 던지기 버튼이나 고른 말을 풀지 않는다.
+export function sameMoment(a, b) {
+  return (
+    a.throwSeq === b.throwSeq &&
+    a.auto === b.auto &&
+    a.state.current === b.state.current &&
+    a.state.phase === b.state.phase &&
+    moveSeq(a) === moveSeq(b)
+  )
+}
+
 // 움직이는 동안 그 말들을 원래 자리에서 빼고 그리기 위한 상태 (움직이는 말은 따로 그린다)
 export function hidePieces(state, ids) {
   if (ids.length === 0) return state

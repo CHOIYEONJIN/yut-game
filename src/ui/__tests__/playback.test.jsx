@@ -1,7 +1,7 @@
 // 서버 모습들을 순서대로 보여 주는 방법(playback.js)과 움직이는 말 그리기 자동 검사
 import { test, expect } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { takeNext, hidePieces } from '../playback.js'
+import { takeNext, hidePieces, sameMoment } from '../playback.js'
 import Board from '../Board.jsx'
 import { createGame, getGroupAt } from '../../rules/game.js'
 import { setPiece } from '../../rules/__tests__/helpers.js'
@@ -52,4 +52,14 @@ test('움직이는 말을 지금 칸에 그리고, 업힌 말은 개수를 적�
   expect(html).toMatch(/<text[^>]*>2<\/text>/)
   expect(draw({ owner: 1, count: 1, at: 'exit' })).toContain('moving-piece')
   expect(draw(null)).not.toContain('moving-piece')
+})
+
+test('다른 사람이 끊기거나 돌아온 소식은 같은 순간으로 본다 (누르던 버튼과 고른 말이 풀리지 않게)', () => {
+  const base = { throwSeq: 3, auto: false, seats: [1], state: { current: 0, phase: 'throw', lastMove: { seq: 2 } } }
+  expect(sameMoment(base, { ...structuredClone(base), seats: [2] })).toBe(true)
+  expect(sameMoment(base, { ...base, throwSeq: 4 })).toBe(false)
+  expect(sameMoment(base, { ...base, auto: true })).toBe(false) // 시간 초과
+  for (const change of [{ current: 1 }, { phase: 'move' }, { lastMove: { seq: 3 } }]) {
+    expect(sameMoment(base, { ...base, state: { ...base.state, ...change } })).toBe(false)
+  }
 })
