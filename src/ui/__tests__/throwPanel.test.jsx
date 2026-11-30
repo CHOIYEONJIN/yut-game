@@ -1,0 +1,52 @@
+// 오른쪽 조작부(ThrowPanel.jsx) 자동 검사
+import { test, expect } from 'vitest'
+import { renderToStaticMarkup } from 'react-dom/server'
+import ThrowPanel from '../ThrowPanel.jsx'
+import YutSticks from '../YutSticks.jsx'
+
+const sticksProps = { sticks: null, rolling: false, rollKey: 0, resultLabel: null }
+const draw = (props) =>
+  renderToStaticMarkup(
+    <ThrowPanel title="내 차례" seconds={24} pool={[]} stage="throw" sticksProps={sticksProps} matSize={166} buttonHeight={64} waitingText="민수의 차례를 기다리는 중…" {...props} />,
+  )
+const count = (html, re) => (html.match(re) ?? []).length
+
+test.each([
+  ['throw', '윷 던지기', 1],
+  ['pick', '움직일 말을 고르세요', 0],
+  ['target', '다른 말 고르기', 1],
+  ['wait', '민수의 차례를 기다리는 중…', 0],
+])('%s일 때 버튼 자리에는 "%s"', (stage, text, buttons) => {
+  const html = draw({ stage })
+  expect(html).toContain(text)
+  expect(count(html, /<button/g)).toBe(buttons)
+})
+
+test.each(['throw', 'pick', 'target', 'wait'])('%s: 게이지 자리는 늘 있다', (stage) => {
+  expect(count(draw({ stage }), /gauge-space/g)).toBe(1)
+})
+
+test('모인 결과가 많으면(4개 이상) 작게 해서 한 줄에 넣는다', () => {
+  const many = draw({ pool: ['yut', 'mo', 'yut', 'mo', 'gae'] })
+  expect(count(many, /class="chip/g)).toBe(5)
+  expect(many).toMatch(/class="pool-line many"/)
+  expect(draw({ pool: ['do'] })).not.toContain('many')
+})
+
+test('안내 문구와 자동 진행 표시는 나무판 위에 겹친다', () => {
+  const html = draw({ message: '낙!', auto: true })
+  const plate = html.slice(html.indexOf('class="plate"'), html.indexOf('gauge-space'))
+  expect(plate).toContain('낙!')
+  expect(plate).toContain('자동 진행 중')
+})
+
+test('남은 시간이 10초 이하면 강조한다', () => {
+  expect(draw({ seconds: 10 })).toContain('time-left urgent')
+  expect(draw({ seconds: 11 })).not.toContain('urgent')
+})
+
+test('낙으로 나간 가락은 나무판 밖에 놓인다', () => {
+  const sticks = { faces: [true, true, false, false], out: [false, false, false, true] }
+  const html = renderToStaticMarkup(<YutSticks sticks={sticks} rolling={false} rollKey={1} size={166} resultLabel="낙" />)
+  expect(html).toContain('translate(190 60)')
+})
