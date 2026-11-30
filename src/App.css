@@ -1227,44 +1227,6 @@ body {
   font-size: 27px;
 }
 
-.code-card {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  justify-content: center;
-  gap: 10px;
-  padding: 12px;
-  color: #26221d;
-  text-align: center;
-}
-
-.code-title {
-  font-size: 26px;
-}
-
-.code-message {
-  font-size: 15px;
-  color: #6b4424;
-}
-
-.code-message.bad {
-  color: #b3261e;
-  font-size: 18px;
-}
-
-.fit .code-key {
-  position: absolute;
-  padding: 0;
-  background: #f6ecd4;
-  color: #26221d;
-  font-size: 23px;
-  box-shadow: inset 0 -4px #cdb98f, 0 0 0 2px #4e2f17;
-}
-
-.fit .code-key:active {
-  background: #ffd978;
-}
-
 .room-title {
   display: grid;
   place-items: center;
@@ -1466,6 +1428,93 @@ body {
   min-width: 0;
 }
 
+/* ---------- 초대코드 (폰 키패드로 입력) ---------- */
+.code-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 4px 12px;
+  border: 3px solid #4e2f17;
+  border-radius: 0;
+  background: #fbf4e2;
+  color: #8a2a20;
+  font: inherit;
+  font-size: 40px;
+  line-height: 1.2;
+  letter-spacing: 0.3em;
+  text-indent: 0.3em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.code-input::placeholder {
+  color: #d8c39b;
+}
+
+.code-message {
+  margin: 0;
+  text-align: center;
+  color: #6b4424;
+}
+
+.code-message.bad {
+  color: #b3261e;
+  font-size: 19px;
+}
+
+.code-buttons {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 10px;
+}
+
+.code-back {
+  border: 0;
+  background: #2a3a63;
+  color: #f6ecd4;
+  font: inherit;
+  font-size: 20px;
+  box-shadow: inset 0 -4px #16213f;
+}
+
+/* 휴대폰 가로: 키패드가 아래를 가리므로 카드를 납작하게 해서 맨 위에 붙인다 */
+@media (max-height: 499px) and (orientation: landscape) {
+  .name-screen {
+    padding: max(6px, env(safe-area-inset-top, 0px)) 16px 6px;
+  }
+
+  .name-card {
+    max-width: 560px;
+    margin: 0 auto auto;
+    gap: 6px;
+    padding-bottom: 10px;
+  }
+
+  .name-logo {
+    padding: 3px 0 2px;
+    border-top-width: 5px;
+    font-size: 22px;
+  }
+
+  .code-screen .name-card {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 10px;
+  }
+
+  .code-screen .name-logo,
+  .code-screen .code-message {
+    grid-column: 1 / -1;
+  }
+
+  .code-screen .code-message {
+    grid-row: 2;
+  }
+
+  .code-input {
+    font-size: 30px;
+  }
+}
+
 /* ---------- 확인 창 ---------- */
 .dialog-back {
   position: absolute;
@@ -1514,5 +1563,12 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .plank-button:active:not(:disabled) {
     transform: none;
+  }
+}
+
+/* 휴대폰 세로: 키패드가 아래를 가리므로 닉네임·초대코드 카드를 위쪽에 둔다 */
+@media (orientation: portrait) and (pointer: coarse) {
+  .name-card {
+    margin: 9vh auto auto;
   }
 }

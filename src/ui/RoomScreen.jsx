@@ -34,7 +34,7 @@ export default function RoomScreen({ view, onStart, onLeave, onBot }) {
             </Plank>
             <div className="room-code" style={at.code} role="img" aria-label={`초대코드 ${view.code.split('').join(' ')}`}>
               <span>초대코드</span>
-              <Tiles text={view.code} small />
+              <Tiles text={view.code} />
             </div>
             {Array.from({ length: SEATS }, (_, i) => (
               <Seat key={i} box={at.seats[i]} index={i} view={view} bots={bots} isHost={isHost} onBot={onBot} />

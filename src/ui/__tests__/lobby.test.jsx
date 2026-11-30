@@ -6,8 +6,8 @@ import RoomScreen from '../RoomScreen.jsx'
 import NameScreen from '../NameScreen.jsx'
 import ResultScreen from '../ResultScreen.jsx'
 import NoticeScreen from '../NoticeScreen.jsx'
-import { fitScreen, lobbyLayout, codeLayout, roomLayout } from '../lobbyLayout.js'
-import { pressCode, CODE_KEYS } from '../codePad.js'
+import { fitScreen, lobbyLayout, roomLayout } from '../lobbyLayout.js'
+import { cleanCode, CODE_CHARS } from '../code.js'
 import { plankPixels } from '../plankArt.js'
 import { CODE_LETTERS } from '../../../server/rooms.js'
 
@@ -26,9 +26,9 @@ const VIEWS = [
   [800, 900, undefined],
 ]
 const hits = (a, b) => a.left < b.left + b.width && b.left < a.left + a.width && a.top < b.top + b.height && b.top < a.top + a.height
-test.each(VIEWS)('%i×%i: 세 화면 모두 화면 안에 들어가고 겹치지 않는다', (width, height, safe) => {
+test.each(VIEWS)('%i×%i: 로비와 대기실이 화면 안에 들어가고 겹치지 않는다', (width, height, safe) => {
   const f = fitScreen({ width, height, safe })
-  for (const layout of [lobbyLayout(f), codeLayout(f), roomLayout(f)]) {
+  for (const layout of [lobbyLayout(f), roomLayout(f)]) {
     const boxes = Object.values(layout).flat()
     for (const b of boxes) {
       expect(b.left).toBeGreaterThanOrEqual(f.L)
@@ -45,9 +45,8 @@ test.each(VIEWS)('%i×%i: 세 화면 모두 화면 안에 들어가고 겹치지
 test.each(VIEWS.filter(([w]) => w >= 667))('%i×%i: 누르는 것은 실제 화면에서 44px 이상', (width, height, safe) => {
   const f = fitScreen({ width, height, safe })
   const lobby = lobbyLayout(f)
-  const code = codeLayout(f)
   const room = roomLayout(f)
-  for (const b of [...lobby.buttons, code.back, ...code.keys, code.erase, code.enter, room.leave, room.start]) {
+  for (const b of [...lobby.buttons, room.leave, room.start]) {
     expect(Math.min(b.width, b.height) * f.scale).toBeGreaterThanOrEqual(43.5)
   }
 })
@@ -74,23 +73,23 @@ test('로그인 버튼은 로그인을 쓸 수 있을 때만, 로그인했으면
 })
 
 // ---------- 초대코드 ----------
-test('글자판의 글자는 서버가 초대코드에 쓰는 글자와 같다', () => expect(CODE_KEYS.join('')).toBe(CODE_LETTERS))
+test('받아들이는 글자는 서버가 초대코드에 쓰는 글자와 같다', () => expect(CODE_CHARS).toBe(CODE_LETTERS))
 
-test('글자판: 네 글자까지, 지우기, 소문자, 쓰지 않는 글자', () => {
-  expect(pressCode('AB', 'C')).toBe('ABC')
-  expect(pressCode('ABCD', 'E')).toBe('ABCD')
-  expect(pressCode('ABC', 'Backspace')).toBe('AB')
-  expect(pressCode('', 'Backspace')).toBe('')
-  expect(pressCode('A', 'k')).toBe('AK')
-  for (const bad of ['O', '0', 'I', '1', 'Enter', '가', ' ']) expect(pressCode('A', bad)).toBe('A')
+test('입력한 글에서 초대코드에 쓰는 글자만, 대문자로, 네 글자까지 남긴다', () => {
+  expect(cleanCode('4f7k')).toBe('4F7K')
+  expect(cleanCode(' 4F-7 K ')).toBe('4F7K')
+  expect(cleanCode('ABCDEF')).toBe('ABCD')
+  expect(cleanCode('O0I1가ㄱA')).toBe('A') // 쓰지 않는 글자와 한글은 뺀다
+  expect(cleanCode('')).toBe('')
 })
 
-test('초대코드로 입장: 글자판과 네 칸, 다 넣기 전에는 입장할 수 없고 폰 키보드를 쓰지 않는다', () => {
+test('초대코드로 입장: 폰 키패드로 넣는 칸 하나, 다 넣기 전에는 입장할 수 없다', () => {
   const html = draw(<EntranceScreen name="연진" startMenu="code" />)
-  expect(labels(html)).toEqual(['뒤로', ...CODE_KEYS, '지우기', '입장'])
-  expect(html.match(/class="tile"/g)).toHaveLength(4)
+  expect(html.match(/<input/g)).toHaveLength(1)
+  expect(html).toContain('aria-label="초대코드"')
+  expect(html).toContain('autoCapitalize="characters"')
+  expect(labels(html)).toEqual(['뒤로', '입장'])
   expect(html).toMatch(/<button[^>]*aria-label="입장"[^>]*disabled/)
-  expect(html).not.toContain('<input')
 })
 
 test('틀린 초대코드면 이유를 알려 준다', () => {

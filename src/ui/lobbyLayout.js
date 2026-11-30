@@ -1,4 +1,4 @@
-// 로비, 초대코드, 대기실의 자리 계산 (화면 크기 → 각 부분의 위치와 크기)
+// 로비, 대기실의 자리 계산 (화면 크기 → 각 부분의 위치와 크기)
 // 휴대폰 가로(844×390)를 기준으로 짜고, PC처럼 큰 화면에서는 통째로 키워서(scale) 보여 준다.
 
 const GAP = 8
@@ -35,26 +35,6 @@ export function lobbyLayout({ L, T, R, B }) {
     logo: box(L + (leftW - logoW) / 2, y, logoW, logoH),
     art: box(L + (leftW - art) / 2, y + logoH + 10, art, art),
     buttons: [0, 1, 2].map((i) => box(bx, y + i * (Math.floor(bh) + GAP), bw, bh)),
-  }
-}
-
-// 초대코드: 왼쪽에 한지 카드(네 칸), 오른쪽에 글자판 8 × 4
-export function codeLayout({ L, T, R, B }) {
-  const g = 6
-  const kw = Math.min(58, Math.floor((R - L - 20 - 7 * g - 170) / 8))
-  const kh = Math.min(58, Math.floor((B - T - 3 * g - GAP - 50) / 4))
-  const padW = 8 * kw + 7 * g
-  const padX = R - padW
-  const keys = Array.from({ length: 32 }, (_, i) => box(padX + (i % 8) * (kw + g), T + Math.floor(i / 8) * (kh + g), kw, kh))
-  const y = T + 4 * kh + 3 * g + GAP
-  const rowH = Math.min(64, B - y)
-  const eraseW = Math.floor(padW * 0.34)
-  return {
-    back: box(L, T, 92, 44),
-    card: box(L, T + 54, padX - L - 20, B - T - 54),
-    keys,
-    erase: box(padX, y, eraseW, rowH),
-    enter: box(padX + eraseW + GAP, y, padW - eraseW - GAP, rowH),
   }
 }
 
