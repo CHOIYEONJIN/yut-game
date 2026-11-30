@@ -19,6 +19,10 @@ function setup({ seats = [human('a'), human('b')], result = 'do', ...rest } = {}
     random: repeatRandom(result),
     onUpdate: (v) => updates.push(v),
     onEnd: (e) => ends.push(e),
+    // 이동 연출 시간은 matchMove.test.js에서 따로 검사한다
+    stepMs: 0,
+    moveEndMs: 0,
+    overPauseMs: 0,
     ...rest,
   })
   match.start()
@@ -191,6 +195,8 @@ test('우승자가 나오면 마지막 상태를 보낸 뒤 onEnd({ winner })', 
     initialState: s,
     onUpdate: (v) => events.push(['update', v.state.phase]),
     onEnd: (e) => events.push(['end', e.winner]),
+    stepMs: 0,
+    moveEndMs: 0,
   })
   match.start()
   playTurn(match, 'a')
