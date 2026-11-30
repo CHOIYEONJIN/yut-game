@@ -20,6 +20,9 @@ export const POINTS = {
   25: { x: 100, y: 100 }, 26: { x: 200, y: 200 }, 27: { x: 400, y: 400 }, 28: { x: 500, y: 500 },
 }
 
+// 완주한 말이 나가는 곳 (판 오른쪽 바깥, 완주 자리 쪽)
+export const EXIT_POINT = { x: 745, y: 380 }
+
 // 크게 그리는 칸 (모서리, 중앙, 출발점)
 export const BIG_POINTS = [0, 5, 10, 15, 22]
 

@@ -1,6 +1,6 @@
 // 윷판과 말을 그리는 화면 부품 (SVG 그림)
 // 규칙 판단은 하지 않는다. 어떤 말을 누를 수 있고 어디로 갈 수 있는지는 GameScreen이 알려 준다.
-import { POINTS } from './boardLayout.js'
+import { POINTS, EXIT_POINT } from './boardLayout.js'
 import { getGroupAt } from '../rules/game.js'
 import { AURA_COLORS } from './aura.js'
 import { boardPixels, pieceSprite, MARKS, BOARD_UNIT, BOARD_ORIGIN } from './pixelArt.js'
@@ -32,9 +32,10 @@ const onEnter = (fn) => (e) => {
 // - selectedPieceId: 지금 고른 말 id (없으면 null)
 // - targets: 고른 말이 갈 수 있는 곳 [{ key, to, finishes, stacks, resultLabel, label }]  (resultLabel: 그 자리로 갈 때 쓰는 결과 이름)
 //   finishes(완주)는 판 밖의 완주 자리(FinishSpot.jsx)에 그리므로 여기서는 그리지 않는다
+// - moving: 한 칸씩 움직이는 중인 말 { owner, count(업힌 개수), at(지금 칸 또는 'exit') } (없으면 null)
 // - hitRadius: 손가락으로 누르기 쉽게 만든 투명한 누르는 영역의 반지름 (윷판 좌표 단위)
 // - onPieceClick(pieceId), onTargetClick(key)
-export default function Board({ state, clickablePieceIds = [], selectedPieceId = null, targets = [], hitRadius = RING_R, onPieceClick, onTargetClick }) {
+export default function Board({ state, clickablePieceIds = [], selectedPieceId = null, targets = [], moving = null, hitRadius = RING_R, onPieceClick, onTargetClick }) {
   const waitingHere = getGroupAt(state, 0).some((p) => p.status === 'waiting')
 
   return (
@@ -107,6 +108,9 @@ export default function Board({ state, clickablePieceIds = [], selectedPieceId =
         <text x={640} y={545} textAnchor="end" className="waiting-label">완주 대기 중</text>
       )}
 
+      {/* 움직이는 중인 말: 자리가 바뀌면 다음 칸으로 미끄러진다 (App.css) */}
+      {moving && <MovingPiece moving={moving} color={state.players[moving.owner].color} />}
+
       {/* 갈 수 있는 곳 (말 위에 그려서, 상대 말을 잡는 자리도 보이게 한다) */}
       {targets.filter((t) => !t.finishes).map((t) => {
         const p = POINTS[t.to]
@@ -129,5 +133,27 @@ export default function Board({ state, clickablePieceIds = [], selectedPieceId =
         )
       })}
     </svg>
+  )
+}
+
+// 한 칸씩 움직이는 말
+function MovingPiece({ moving, color }) {
+  const p = moving.at === 'exit' ? EXIT_POINT : POINTS[moving.at]
+  const sprite = pieceSprite(color, MARKS[moving.owner])
+  const half = (sprite.size * PIECE_PX) / 2
+  return (
+    <g className="moving-piece" style={{ transform: `translate(${p.x}px, ${p.y}px)` }}>
+      <g className="pixel" transform={`translate(${-half} ${-half}) scale(${PIECE_PX})`}>
+        {sprite.pixels.map((px, n) => (
+          <rect key={n} x={px.x} y={px.y} width={px.w} height={px.h} className={px.c} fill={px.fill} />
+        ))}
+      </g>
+      {moving.count > 1 && (
+        <g className="piece-count">
+          <rect x="16" y="-50" width="38" height="38" />
+          <text x="35" y="-20">{moving.count}</text>
+        </g>
+      )}
+    </g>
   )
 }

@@ -7,6 +7,8 @@ import Board from './Board.jsx'
 import { getLegalMoves } from '../rules/game.js'
 import { RESULT_LABELS } from '../rules/yut.js'
 import { stacksOnOwnPiece, pieceChoices, isCancelTap, routeText } from './selection.js'
+import { STEP_MS, MOVE_END_MS, moveFrames } from '../rules/motion.js'
+import { takeNext, hidePieces } from './playback.js'
 import { gameLayout } from './gameLayout.js'
 import { useViewport, needsRotate } from './useViewport.js'
 import ThrowPanel from './ThrowPanel.jsx'
@@ -18,6 +20,8 @@ import { useCountdown } from './useCountdown.js'
 
 // 윷가락이 날아가서 멈추기까지의 시간 (밀리초). 서버의 rollMs와 맞춘다.
 const ROLL_MS = 1400
+// 말이 처음 떠나기 전의 아주 짧은 시간 (출발 칸을 그린 뒤 미끄러지기 시작하게)
+const FIRST_STEP_MS = 60
 // 가끔(이 확률로) 가락 하나가 오뚜기처럼 흔들리다 넘어갈까 말까 하는 장면을 보여 준다
 // (결과가 등이면 넘어가고, 배면 버티다 돌아온다).
 // 그때는 전체 굴림 시간을 WOBBLE_MS만큼 늘린다 (화면 연출일 뿐, 결과는 서버가 이미 정했다)
@@ -34,10 +38,11 @@ export default function GameScreen({ view, mySeat, onAction, onLeave }) {
   const [rollingSticks, setRollingSticks] = useState(null) // 굴러가는 중이면 새 윷가락 모양
   const [rollKey, setRollKey] = useState(0)
   const [wobbleIndex, setWobbleIndex] = useState(null) // 오뚜기 장면을 보여 줄 가락 번호 (없으면 null)
+  const [moving, setMoving] = useState(null) // 한 칸씩 움직이는 중인 말 (없으면 null)
   const [pickedPiece, setPickedPiece] = useState(null) // 고른 말 id
   const [sent, setSent] = useState(false) // 행동을 보내고 서버의 답을 기다리는 중 (두 번 누르기 방지)
 
-  // 서버에서 온 모습들을 순서대로 보여 준다. 던진 모습이면 먼저 윷가락을 굴린다.
+  // 서버에서 온 모습들을 순서대로 보여 준다. 던진 모습이면 먼저 윷가락을 굴리고, 옮긴 모습이면 말을 한 칸씩 움직인다.
   const queueRef = useRef([])
   const busyRef = useRef(false)
   const shownRef = useRef(view)
@@ -50,43 +55,59 @@ export default function GameScreen({ view, mySeat, onAction, onLeave }) {
       setPickedPiece(null)
       setSent(false)
     }
+    const later = (fn, ms) => {
+      timerRef.current = setTimeout(fn, ms)
+    }
+    const finishWith = (next) => {
+      busyRef.current = false
+      setRollingSticks(null)
+      setMoving(null)
+      show(next)
+      pump()
+    }
+    // 말을 한 칸씩 옮긴다. 그동안 화면은 이전 모습이라 잡힐 말도 도착할 때까지 남아 있다
+    const playMove = (next) => {
+      const move = next.state.lastMove
+      const frames = moveFrames(move)
+      const step = (i) => {
+        setMoving({ ids: move.pieceIds, owner: move.owner, count: move.pieceIds.length, at: frames[i] })
+        if (i === frames.length - 1) later(() => finishWith(next), MOVE_END_MS)
+        else later(() => step(i + 1), i === 0 ? FIRST_STEP_MS : STEP_MS)
+      }
+      busyRef.current = true
+      step(0)
+    }
+    const playRoll = (next) => {
+      busyRef.current = true
+      const sticks = next.state.lastSticks ?? { faces: [false, false, false, false], out: [false, false, false, false] }
+      const wobble = pickWobble(sticks)
+      setRollingSticks(sticks)
+      setWobbleIndex(wobble)
+      setRollKey((k) => k + 1)
+      later(() => finishWith(next), wobble === null ? ROLL_MS : ROLL_MS + WOBBLE_MS)
+    }
     const pump = () => {
       if (busyRef.current) return
-      const next = queueRef.current.shift()
-      if (!next) return
+      const taken = takeNext(queueRef.current, shownRef.current, document.hidden)
+      if (!taken) return
       const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-      if (next.throwSeq > shownRef.current.throwSeq && !reduceMotion) {
-        busyRef.current = true
-        const sticks = next.state.lastSticks ?? { faces: [false, false, false, false], out: [false, false, false, false] }
-        const wobble = pickWobble(sticks)
-        const ms = wobble === null ? ROLL_MS : ROLL_MS + WOBBLE_MS
-        setRollingSticks(sticks)
-        setWobbleIndex(wobble)
-        setRollKey((k) => k + 1)
-        timerRef.current = setTimeout(() => {
-          busyRef.current = false
-          setRollingSticks(null)
-          show(next)
-          pump()
-        }, ms)
-      } else {
-        show(next)
-        pump()
-      }
+      if (taken.anim === 'roll' && !reduceMotion) playRoll(taken.next)
+      else if (taken.anim === 'move') playMove(taken.next) // 움직임 줄이기에서는 미끄러짐 없이 칸마다 자리만 바뀐다 (App.css)
+      else finishWith(taken.next)
     }
     queueRef.current.push(view)
     pump()
   }, [view])
 
-  // 화면을 떠나면 굴림 예약을 지운다
+  // 화면을 떠나면 굴림, 이동 예약을 지운다
   useEffect(() => () => clearTimeout(timerRef.current), [])
 
   const { state, seats } = shown
   const player = state.players[state.current]
   const rolling = Boolean(rollingSticks)
   // 내가 지금 조작할 수 있는지: 최신 모습이고, 내 차례이고, 컴퓨터가 대신 두는 중이 아님
-  const canAct = !rolling && !sent && shown === view && state.current === mySeat && !shown.auto && state.phase !== 'over'
-  const seconds = useCountdown(rolling ? null : shown.turnMsLeft, shown)
+  const canAct = !rolling && !moving && !sent && shown === view && state.current === mySeat && !shown.auto && state.phase !== 'over'
+  const seconds = useCountdown(rolling || moving ? null : shown.turnMsLeft, shown)
 
   const moves = canAct ? getLegalMoves(state) : []
   // 고를 수 있는 말: 모인 결과 중 하나라도 써서 움직일 수 있는 말
@@ -129,6 +150,9 @@ export default function GameScreen({ view, mySeat, onAction, onLeave }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [choosing])
 
+  // 움직이는 중인 말은 원래 자리에서 빼고 따로 그린다
+  const drawn = hidePieces(state, moving?.ids ?? [])
+
   const isMe = state.current === mySeat
   const viewport = useViewport()
   const layout = gameLayout(viewport)
@@ -136,13 +160,14 @@ export default function GameScreen({ view, mySeat, onAction, onLeave }) {
   // 버튼 자리에 무엇을 보여 줄지
   const stage =
     canAct && state.phase === 'throw' ? 'throw' : moves.length === 0 ? 'wait' : pickedPiece === null ? 'pick' : 'target'
-  const waitingText = rolling ? '던지는 중…' : isMe ? '' : `${player.name}의 차례를 기다리는 중…`
+  const waitingText = rolling ? '던지는 중…' : moving ? '말이 움직이는 중…' : isMe ? '' : `${player.name}의 차례를 기다리는 중…`
 
   return (
     <div className="game" onClickCapture={cancelOnTap}>
-      <div className="game-board" style={layout.board}>
+      <div className={moving ? 'game-board moving' : 'game-board'} style={layout.board}>
         <Board
-          state={state}
+          state={drawn}
+          moving={moving}
           clickablePieceIds={clickableIds}
           selectedPieceId={choosing ? pickedPiece : null}
           targets={targets}
@@ -169,7 +194,7 @@ export default function GameScreen({ view, mySeat, onAction, onLeave }) {
 
       <div className="game-home" style={layout.home}>
         <HomeDock
-          state={state}
+          state={drawn}
           clickablePieceIds={clickableIds}
           selectedPieceId={choosing ? pickedPiece : null}
           onPieceClick={setPickedPiece}

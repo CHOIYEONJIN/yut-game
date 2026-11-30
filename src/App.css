@@ -186,6 +186,22 @@ button {
   }
 }
 
+/* 한 칸씩 움직이는 말: 다음 칸으로 미끄러진다 */
+.moving-piece {
+  pointer-events: none;
+}
+
+/* 완주해 나가는 말이 옆 영역에 가려지지 않게 */
+.game-board.moving {
+  z-index: 2;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .moving-piece {
+    transition: transform 0.24s ease-in-out;
+  }
+}
+
 /* 갈 수 있는 곳 */
 .target {
   cursor: pointer;
