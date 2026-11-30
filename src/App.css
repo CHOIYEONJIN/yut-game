@@ -591,24 +591,65 @@ button {
 
 /* 완주 자리 */
 .finish-spot {
+  position: relative;
+  box-sizing: border-box;
   width: 100%;
   height: 100%;
-  padding: 0;
+  padding: 8px 2px 0;
+  border: 0;
+  border-radius: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: rgba(24, 34, 58, 0.95);
-  border: 3px dashed var(--gold);
-  border-radius: 8px;
-  color: var(--text);
-  font-weight: 700;
-  line-height: 1.15;
+  gap: 7px;
+  background: none;
+  color: #fff3d6;
+  font-family: 'Do Hyeon', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+  line-height: 1;
+  white-space: nowrap;
+  text-shadow: 0 2px 0 #2a0f0c;
+  isolation: isolate;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* 나무 팻말 그림 (금빛보다 앞, 글자보다 뒤) */
+.finish-spot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--plank) center / 100% 100%;
+  image-rendering: pixelated;
+}
+
+/* 팻말 뒤의 금빛: 말 아우라와 같은 속도로 은은하게 깜빡인다. 빛은 눌리지 않는다 */
+.finish-spot::before {
+  content: '';
+  position: absolute;
+  inset: -16px;
+  z-index: -2;
+  pointer-events: none;
+  background: radial-gradient(closest-side, rgba(255, 211, 90, 0.85) 55%, rgba(255, 183, 61, 0.45) 78%, transparent);
 }
 
 .finish-result {
-  color: var(--gold);
-  font-size: 13px;
+  padding: 4px 12px;
+  border-radius: 6px;
+  background: #e2b24a;
+  color: #26221d;
+  font-size: 19px;
+  text-shadow: none;
+}
+
+.finish-spot:active {
+  filter: brightness(1.12);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .finish-spot::before {
+    animation: aura-glow 0.9s ease-in-out infinite alternate;
+  }
 }
 
 /* 맨 아래 플레이어 바: 항상 한 줄 */

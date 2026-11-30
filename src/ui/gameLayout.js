@@ -3,7 +3,6 @@
 // 화면(React)도 브라우저도 모르는 순수한 계산이라 자동 검사로 확인한다.
 
 const GAP = 6 // 영역 사이와 화면 가장자리 여백
-const FINISH_H = 48
 const LEAVE_H = 44
 export const GAUGE_H = 18 // 게이지 막대 자리 (4단계에서 쓴다)
 
@@ -27,18 +26,20 @@ export function gameLayout({ width, height, safe = {} }) {
   const panelW = Math.round(Math.min(phone ? 196 : 340, Math.max(150, width * 0.23)))
   const panel = { left: right - panelW, top, width: panelW, height: areaH }
 
-  // 윷판과 출발 대기를 한 덩어리로, 조작부 왼쪽 공간의 가운데에
+  // 윷판, 완주 자리, 출발 대기를 한 덩어리로, 조작부 왼쪽 공간의 가운데에
   const homeW = pick(80, 92, 140)
   const homeH = homeW + 18
   const room = panel.left - GAP - left
-  const size = Math.max(0, Math.floor(Math.min(areaH, room - homeW - 4)))
-  const boardLeft = left + Math.floor((room - size - homeW - 4) / 2)
+  const sideW = homeW * 2 + GAP + 4 // 윷판 오른쪽: 완주 자리 + 출발 대기
+  const size = Math.max(0, Math.floor(Math.min(areaH, room - sideW)))
+  const boardLeft = left + Math.floor((room - size - sideW) / 2)
   const boardTop = top + Math.floor((areaH - size) / 2)
   const board = { left: boardLeft, top: boardTop, width: size, height: size }
 
   const sideLeft = boardLeft + size + 4
-  const home = { left: sideLeft, top: boardTop + size - homeH, width: homeW, height: homeH }
-  const finish = { left: sideLeft, top: home.top - GAP - FINISH_H, width: homeW, height: FINISH_H }
+  // 완주 자리는 도착점 바로 옆, 출발 대기는 그 오른쪽
+  const finish = { left: sideLeft, top: boardTop + size - homeH, width: homeW, height: homeH }
+  const home = { ...finish, left: sideLeft + homeW + GAP }
   const leave = { left: sideLeft, top: boardTop, width: homeW, height: LEAVE_H }
 
   // 조작부 안: 차례 22 + 결과 36 + 나무판 + 게이지 + 버튼 + 간격 24

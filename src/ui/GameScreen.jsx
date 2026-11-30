@@ -195,7 +195,7 @@ export default function GameScreen({ view, mySeat, onAction, onLeave }) {
       </button>
 
       <div className="game-finish" style={layout.finish}>
-        <FinishSpot target={targets.find((t) => t.finishes)} onClick={chooseTarget} />
+        <FinishSpot target={targets.find((t) => t.finishes)} onClick={chooseTarget} width={layout.finish.width} height={layout.finish.height} />
       </div>
 
       <div className="game-home" style={layout.home}>

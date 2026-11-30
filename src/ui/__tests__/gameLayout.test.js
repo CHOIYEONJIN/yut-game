@@ -32,12 +32,14 @@ test.each(SIZES)('%i×%i: 모두 화면 안, 겹침 없음, 윷판은 네모', (
   expect(g.matSize).toBeGreaterThanOrEqual(90)
 })
 
-test('출발 대기는 윷판 오른쪽 아래 바로 바깥, 완주 자리는 그 바로 위', () => {
-  const { board, home, finish } = gameLayout({ width: 844, height: 390, safe: N })
-  expect(home.left - (board.left + board.width)).toBeLessThanOrEqual(6)
-  expect(home.top + home.height).toBe(board.top + board.height)
-  expect(finish.left).toBe(home.left)
-  expect(home.top - (finish.top + finish.height)).toBeLessThanOrEqual(6)
+test.each(SIZES)('%i×%i: 완주 자리는 도착점(윷판 오른쪽 아래) 바로 옆, 출발 대기는 그 오른쪽', (width, height, safe) => {
+  const { board, home, finish, leave } = gameLayout({ width, height, safe })
+  expect(finish.left - (board.left + board.width)).toBeLessThanOrEqual(6)
+  expect(finish.top + finish.height).toBe(board.top + board.height)
+  expect(home.left - (finish.left + finish.width)).toBeLessThanOrEqual(8)
+  expect([home.top, home.width, home.height]).toEqual([finish.top, finish.width, finish.height])
+  expect(finish.height).toBeGreaterThanOrEqual(98)
+  expect(leave.left).toBe(finish.left)
 })
 
 test.each(SIZES)('%i×%i: 낙으로 나간 가락(나무판 너비의 1.12배까지)이 화면 밖으로 잘리지 않는다', (width, height, safe) => {
