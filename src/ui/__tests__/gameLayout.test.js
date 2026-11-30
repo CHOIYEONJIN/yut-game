@@ -1,0 +1,41 @@
+// 게임 화면 자리 계산(gameLayout.js) 자동 검사
+import { test, expect } from 'vitest'
+import { gameLayout } from '../gameLayout.js'
+
+const N = { left: 44, right: 44, top: 0, bottom: 0 } // 양쪽 노치
+const SIZES = [
+  [844, 390, N, 330],
+  [844, 340, N, 280],
+  [667, 331, undefined, 271],
+  [844, 390, { ...N, right: 0 }, 330],
+  [844, 390, { ...N, bottom: 21 }, 300],
+  [1366, 768, undefined, 600],
+  [1920, 1080, undefined, 850],
+]
+const hits = (a, b) => a.left < b.left + b.width && b.left < a.left + a.width && a.top < b.top + b.height && b.top < a.top + a.height
+
+test.each(SIZES)('%i×%i: 모두 화면 안, 겹침 없음, 윷판은 네모', (width, height, safe, minBoard) => {
+  const g = gameLayout({ width, height, safe })
+  const s = { left: 0, right: 0, top: 0, bottom: 0, ...safe }
+  const boxes = [g.bar, g.board, g.finish, g.home, g.leave, g.panel]
+  for (const b of boxes) {
+    expect(b.left).toBeGreaterThanOrEqual(s.left)
+    expect(b.top).toBeGreaterThanOrEqual(s.top)
+    expect(b.left + b.width).toBeLessThanOrEqual(width - s.right)
+    expect(b.top + b.height).toBeLessThanOrEqual(height - s.bottom)
+  }
+  boxes.forEach((a, i) => boxes.slice(i + 1).forEach((b) => expect(hits(a, b)).toBe(false)))
+  expect(g.board.width).toBe(g.board.height)
+  expect(g.board.width).toBeGreaterThanOrEqual(minBoard)
+  for (const b of [g.finish, g.home, g.leave]) expect(Math.min(b.width, b.height)).toBeGreaterThanOrEqual(44)
+  expect(g.buttonHeight).toBeGreaterThanOrEqual(64)
+  expect(g.matSize).toBeGreaterThanOrEqual(90)
+})
+
+test('출발 대기는 윷판 오른쪽 아래 바로 바깥, 완주 자리는 그 바로 위', () => {
+  const { board, home, finish } = gameLayout({ width: 844, height: 390, safe: N })
+  expect(home.left - (board.left + board.width)).toBeLessThanOrEqual(6)
+  expect(home.top + home.height).toBe(board.top + board.height)
+  expect(finish.left).toBe(home.left)
+  expect(home.top - (finish.top + finish.height)).toBeLessThanOrEqual(6)
+})
