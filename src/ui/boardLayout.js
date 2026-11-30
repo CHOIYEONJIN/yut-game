@@ -20,9 +20,6 @@ export const POINTS = {
   25: { x: 100, y: 100 }, 26: { x: 200, y: 200 }, 27: { x: 400, y: 400 }, 28: { x: 500, y: 500 },
 }
 
-// 완주할 때 누르는 자리 (0번 칸 오른쪽 바깥)
-export const FINISH_POINT = { x: 690, y: 600 }
-
 // 크게 그리는 칸 (모서리, 중앙, 출발점)
 export const BIG_POINTS = [0, 5, 10, 15, 22]
 

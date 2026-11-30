@@ -30,9 +30,15 @@ button {
 /* ---------- 윷판 ---------- */
 .board {
   width: 100%;
-  max-width: 640px;
-  height: auto;
+  height: 100%;
   display: block;
+  overflow: visible; /* 가장자리 칸의 누르는 영역이 잘리지 않게 */
+}
+
+/* 손가락으로 누르기 쉽게 넓힌 투명한 영역 */
+.hit {
+  fill: transparent;
+  stroke: none;
 }
 
 /* 픽셀 그림: 네모가 흐려지지 않게 또렷하게 그린다 */
@@ -105,20 +111,14 @@ button {
   flex: none;
 }
 
-.board-caption {
-  fill: var(--muted);
-  font-size: 20px;
-  text-anchor: middle;
-}
-
 .waiting-label {
+  pointer-events: none;
   fill: var(--gold);
-  font-size: 22px;
+  font-size: 34px;
   font-weight: 700;
-  text-anchor: middle;
   paint-order: stroke;
   stroke: var(--ink);
-  stroke-width: 5px;
+  stroke-width: 8px;
 }
 
 /* 말 */
@@ -130,7 +130,7 @@ button {
 
 .piece-count text {
   fill: #fff;
-  font-size: 17px;
+  font-size: 30px;
   font-weight: 700;
   text-anchor: middle;
 }
@@ -143,13 +143,13 @@ button {
 .piece-halo {
   fill: none;
   stroke: var(--ink);
-  stroke-width: 5;
-  stroke-dasharray: 9 6;
+  stroke-width: 8;
+  stroke-dasharray: 15 10;
 }
 
 /* 고른 말: 점선이 아닌 굵은 실선 고리 */
 .piece.selected .piece-halo {
-  stroke-width: 7;
+  stroke-width: 11;
   stroke-dasharray: none;
 }
 
@@ -162,7 +162,7 @@ button {
 
 @keyframes halo-spin {
   to {
-    stroke-dashoffset: -30;
+    stroke-dashoffset: -50;
   }
 }
 
@@ -171,44 +171,38 @@ button {
   cursor: pointer;
 }
 
-.target circle {
+.target-ring {
   fill: rgba(226, 178, 74, 0.35);
   stroke: var(--gold);
-  stroke-width: 4;
-  stroke-dasharray: 8 6;
+  stroke-width: 7;
+  stroke-dasharray: 14 10;
 }
 
-.target:hover circle,
-.target:focus-visible circle {
+.target:hover .target-ring,
+.target:focus-visible .target-ring {
   fill: rgba(226, 178, 74, 0.6);
 }
 
+/* 쓸 결과 이름: 꽃무늬 칸 위에서도 읽히게 밝은 외곽선을 두른다 */
 .target-text {
-  fill: var(--text);
-  font-size: 18px;
+  fill: var(--ink);
+  font-size: 38px;
   font-weight: 700;
   text-anchor: middle;
-}
-
-.target-text.small {
-  font-size: 14px;
-}
-
-/* 윷판 위(밝은 바탕)에 쓰는 결과 이름은 진하게 */
-.target-text.on-board {
-  fill: var(--ink);
-  font-size: 22px;
+  paint-order: stroke;
+  stroke: #fff6df;
+  stroke-width: 10px;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .target circle {
+  .target-ring {
     animation: target-pulse 1.4s ease-in-out infinite;
   }
 }
 
 @keyframes target-pulse {
   50% {
-    stroke-dashoffset: 14;
+    stroke-dashoffset: 24;
   }
 }
 
@@ -439,9 +433,9 @@ button {
 /* "업기" 표시: 내 말 위로 가는 자리 */
 .stack-text {
   fill: var(--gold);
-  paint-order: stroke;
+  font-size: 30px;
   stroke: var(--ink);
-  stroke-width: 5px;
+  stroke-width: 8px;
 }
 
 /* ---------- 윷가락과 멍석 ---------- */
