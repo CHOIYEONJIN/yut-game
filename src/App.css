@@ -955,7 +955,7 @@ button {
   }
 }
 
-/* ---------- 입구, 빠른대전 대기, 친선대전 방 ---------- */
+/* ---------- 로비와 방 ---------- */
 .menu {
   display: grid;
   gap: 8px;
@@ -1188,4 +1188,30 @@ button {
 
 .slot-row.bot {
   color: var(--muted);
+}
+
+/* 휴대폰 가로: 로비와 방 화면의 위아래 여백과 글자를 줄인다 */
+@media (max-height: 499px) {
+  .setup,
+  .result {
+    margin-block: 12px;
+  }
+
+  .title {
+    font-size: 1.6rem;
+    margin-bottom: 8px;
+  }
+
+  .invite-code {
+    font-size: 2rem;
+  }
+
+  .slots-list {
+    grid-template-columns: 1fr 1fr;
+    margin: 8px 0;
+  }
+
+  .setup {
+    max-width: 560px;
+  }
 }

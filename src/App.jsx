@@ -1,11 +1,10 @@
-// 앱 전체: 닉네임 → 서버 연결 → 서버가 알려 준 위치(입구/빠른대전/친선대전 방/게임)에 맞는 화면
+// 앱 전체: 닉네임 → 서버 연결 → 서버가 알려 준 위치(로비/방/게임)에 맞는 화면
 import { useState } from 'react'
 import { getIdentity, saveName } from './net/identity.js'
 import { useServer } from './net/useServer.js'
 import { useAuth, authEnabled } from './net/auth.js'
 import NameScreen from './ui/NameScreen.jsx'
 import EntranceScreen from './ui/EntranceScreen.jsx'
-import QueueScreen from './ui/QueueScreen.jsx'
 import RoomScreen from './ui/RoomScreen.jsx'
 import ResultScreen from './ui/ResultScreen.jsx'
 import GameScreen from './ui/GameScreen.jsx'
@@ -68,9 +67,6 @@ function Online({ identity, auth }) {
     )
   }
 
-  if (place === 'queue') {
-    return <QueueScreen view={server.queue} onBots={() => send('queue:bots')} onLeave={() => send('queue:leave')} />
-  }
   if (place === 'room') {
     return (
       <RoomScreen
@@ -99,8 +95,8 @@ function Online({ identity, auth }) {
       onSignIn={authEnabled && me?.authEnabled ? auth.signIn : undefined}
       onSignOut={auth.signOut}
       error={server.roomError}
-      onQuick={(size) => send('queue:join', { size })}
-      onCreate={() => send('room:create')}
+      onQuick={() => send('quick:join')}
+      onCreate={(isPublic) => send('room:create', { isPublic })}
       onJoin={(code) => send('room:join', { code })}
     />
   )

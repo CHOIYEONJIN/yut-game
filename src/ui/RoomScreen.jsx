@@ -1,4 +1,4 @@
-// 친선대전 방 화면: 초대코드를 크게 보여 주고, 들어온 사람과 컴퓨터를 보여 준다.
+// 방 화면(공개방, 비공개방): 초대코드를 크게 보여 주고, 들어온 사람과 컴퓨터를 보여 준다.
 // 방장은 빈자리에 컴퓨터를 넣거나 뺄 수 있고, 사람과 컴퓨터를 합쳐 2명 이상이면 시작한다.
 import PlayerSlots from './PlayerSlots.jsx'
 
@@ -12,8 +12,10 @@ export default function RoomScreen({ view, onStart, onLeave, onBot }) {
 
   return (
     <div className="setup">
-      <h1 className="title">친선대전</h1>
-      <p className="hint">친구에게 이 초대코드를 알려 주세요</p>
+      <h1 className="title">{view.isPublic ? '공개방' : '비공개방'}</h1>
+      <p className="hint">
+        {view.isPublic ? '빠른 대전이나 이 초대코드로 들어올 수 있어요' : '이 초대코드를 아는 친구만 들어올 수 있어요'}
+      </p>
       <p className="invite-code" aria-label={`초대코드 ${view.code.split('').join(' ')}`}>
         {view.code}
       </p>

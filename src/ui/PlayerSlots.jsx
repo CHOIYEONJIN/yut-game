@@ -1,8 +1,8 @@
 // 대기 화면의 자리 목록: 들어온 사람 → 컴퓨터 → 빈자리 순서
 // - players: 사람 이름 목록, records: 사람마다 승률 정보 (players와 같은 순서)
 // - notes: 사람마다 붙일 글 (예: '방장 · 나')
-// - max: 자리 수 (빠른대전은 고른 인원, 친선대전은 4)
-// - bots: 컴퓨터 수 (친선대전에서 방장이 넣은 만큼)
+// - max: 자리 수
+// - bots: 컴퓨터 수 (방장이 넣은 만큼)
 // - onAddBot, onRemoveBot: 있으면(방장) 빈자리에 [컴퓨터 넣기], 컴퓨터 자리에 [빼기] 버튼을 보여 준다
 import { PLAYER_COLORS } from '../rules/game.js'
 import { recordLabel } from './record.js'

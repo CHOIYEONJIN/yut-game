@@ -1,4 +1,4 @@
-// 윷놀이 방 입구: 빠른대전(2·3·4인전 고르기) / 친선대전(초대코드 발급, 초대코드 입장)
+// 로비: 방 만들기(공개/비공개) · 빠른 대전 · 초대코드로 입장
 import { useState } from 'react'
 import LoginButtons from './LoginButtons.jsx'
 
@@ -9,63 +9,71 @@ const ROOM_ERRORS = {
   STARTED: '이미 게임을 시작한 방이에요',
 }
 
+// onCreate(isPublic): 방 만들기, onQuick(): 빠른 대전, onJoin(code): 초대코드로 입장
 // loggedIn: 로그인했는지, onSignIn: 로그인 버튼(로그인을 쓸 수 있을 때만), onSignOut: 로그아웃
-export default function EntranceScreen({ name, error, onQuick, onCreate, onJoin, loggedIn = false, onSignIn, onSignOut }) {
-  const [friendly, setFriendly] = useState(false) // 친선대전 메뉴를 펼쳤는지
-  const [quick, setQuick] = useState(false) // 빠른대전 인원 고르기를 펼쳤는지
+// startMenu: 처음에 펼쳐 둘 메뉴 (null이면 버튼 세 개, 'create' 방 만들기, 'code' 초대코드로 입장)
+export default function EntranceScreen({ name, error, onQuick, onCreate, onJoin, loggedIn = false, onSignIn, onSignOut, startMenu = null }) {
+  const [menu, setMenu] = useState(startMenu)
   const [code, setCode] = useState('')
 
   const join = (e) => {
     e.preventDefault()
     if (code.trim()) onJoin(code.trim().toUpperCase())
   }
+  const back = (
+    <button type="button" className="chip" onClick={() => setMenu(null)}>
+      뒤로
+    </button>
+  )
 
   return (
     <div className="setup">
       <h1 className="title">윷놀이</h1>
       <p className="hint">{name}님, 어떻게 할까요?</p>
 
-      {quick ? (
-        // 빠른대전: 몇 명 판을 할지 고른다. 같은 인원을 고른 사람끼리 만난다
+      {menu === null && (
         <div className="menu">
-          <p className="hint">몇 명이서 할까요? 같은 인원을 고른 사람끼리 만나고, 빈자리는 컴퓨터가 채워요.</p>
-          <div className="button-row">
-            {[2, 3, 4].map((size) => (
-              <button key={size} type="button" className="primary" onClick={() => onQuick(size)}>
-                {size}인전
-              </button>
-            ))}
-          </div>
-          <button type="button" className="chip" onClick={() => setQuick(false)}>
-            뒤로
+          <button type="button" className="primary" onClick={() => setMenu('create')}>
+            방 만들기
+          </button>
+          <button type="button" className="primary" onClick={() => onQuick()}>
+            빠른 대전
+          </button>
+          <button type="button" className="primary" onClick={() => setMenu('code')}>
+            초대코드로 입장
           </button>
         </div>
-      ) : !friendly ? (
+      )}
+
+      {/* 방 만들기: 공개/비공개만 고른다. 인원은 방에서 방장이 컴퓨터를 넣고 빼서 조절한다 */}
+      {menu === 'create' && (
         <div className="menu">
-          <button type="button" className="primary" onClick={() => setQuick(true)}>
-            빠른대전
+          <button type="button" className="primary" onClick={() => onCreate(true)}>
+            공개방
           </button>
-          <p className="hint">모르는 사람과 바로 시작해요. 빈자리는 컴퓨터가 채워요.</p>
-          <button type="button" className="primary" onClick={() => setFriendly(true)}>
-            친선대전
+          <p className="hint">누구나 들어올 수 있어요. 초대코드로 친구도 부를 수 있어요.</p>
+          <button type="button" className="primary" onClick={() => onCreate(false)}>
+            비공개방
           </button>
-          <p className="hint">초대코드로 친구들끼리 해요.</p>
+          <p className="hint">초대코드를 아는 친구만 들어올 수 있어요.</p>
+          {back}
         </div>
-      ) : (
+      )}
+
+      {menu === 'code' && (
         <div className="menu">
-          <button type="button" className="primary" onClick={onCreate}>
-            초대코드 발급
-          </button>
           <form className="code-form" onSubmit={join}>
             <input
               value={code}
               maxLength={4}
               placeholder="예: 4F7K"
               aria-label="초대코드"
+              autoComplete="off"
+              autoFocus
               onChange={(e) => setCode(e.target.value.toUpperCase())}
             />
             <button type="submit" className="primary" disabled={!code.trim()}>
-              초대코드 입장
+              입장
             </button>
           </form>
           {error && (
@@ -73,9 +81,7 @@ export default function EntranceScreen({ name, error, onQuick, onCreate, onJoin,
               {ROOM_ERRORS[error] ?? '들어갈 수 없어요'}
             </p>
           )}
-          <button type="button" className="chip" onClick={() => setFriendly(false)}>
-            뒤로
-          </button>
+          {back}
         </div>
       )}
       {/* 로그인 상태: 로그인했으면 로그아웃, 손님이면 로그인 권하기 (입구에서만) */}

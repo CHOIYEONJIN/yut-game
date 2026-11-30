@@ -14,8 +14,7 @@ const WAKE_MS = 3000
 // session: 로그인했으면 { token, userId } (auth.js의 useAuth), 손님이면 null
 export function useServer(identity, session = null) {
   const [status, setStatus] = useState('connecting') // 'connecting' | 'waking' | 'online' | 'replaced'
-  const [place, setPlace] = useState(null) // 'entrance' | 'queue' | 'room' | 'game'
-  const [queue, setQueue] = useState(null)
+  const [place, setPlace] = useState(null) // 'entrance' | 'room' | 'game'
   const [room, setRoom] = useState(null)
   const [roomError, setRoomError] = useState(null)
   const [game, setGame] = useState(null)
@@ -50,7 +49,6 @@ export function useServer(identity, session = null) {
       setPlace(place)
       inGameRef.current = place === 'game'
       setRoomError(null)
-      if (place !== 'queue') setQueue(null)
       if (place !== 'room') setRoom(null)
       if (place !== 'game') setGame(null)
       if (place === 'game') {
@@ -58,7 +56,6 @@ export function useServer(identity, session = null) {
         setGameOver(null)
       }
     })
-    socket.on('queue', setQueue)
     socket.on('room', setRoom)
     socket.on('room:error', ({ error }) => setRoomError(error))
     socket.on('game', setGame)
@@ -90,7 +87,6 @@ export function useServer(identity, session = null) {
   return {
     status,
     place,
-    queue,
     room,
     roomError,
     game,
