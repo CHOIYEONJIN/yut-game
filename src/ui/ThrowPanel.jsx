@@ -9,7 +9,7 @@ import { GAUGE_H } from './gameLayout.js'
 
 const MESSAGE_MS = 2000
 
-export default function ThrowPanel({ title, seconds, auto, message, messageKey, pool, stage, sticksProps, matSize, buttonHeight, onThrow, onCancel, waitingText }) {
+export default function ThrowPanel({ title, seconds, auto, message, messageKey, pool, stage, sticksProps, matSize, buttonHeight, onThrow, waitingText }) {
   return (
     <>
       <div className="panel-head">
@@ -47,12 +47,8 @@ export default function ThrowPanel({ title, seconds, auto, message, messageKey, 
             윷 던지기
           </button>
         )}
-        {stage === 'pick' && <p className="say">움직일 말을 고르세요</p>}
-        {stage === 'target' && (
-          <button type="button" className="chip cancel" onClick={onCancel}>
-            다른 말 고르기
-          </button>
-        )}
+        {stage === 'pick' && <p className="say">반짝이는 말을 누르세요</p>}
+        {stage === 'target' && <p className="say">갈 곳을 누르세요. 판 밖을 누르면 취소돼요</p>}
         {stage === 'wait' && <p className="say">{waitingText}</p>}
       </div>
     </>

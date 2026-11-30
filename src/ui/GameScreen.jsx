@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react'
 import Board from './Board.jsx'
 import { getLegalMoves } from '../rules/game.js'
 import { RESULT_LABELS } from '../rules/yut.js'
-import { stacksOnOwnPiece, pieceChoices } from './selection.js'
+import { stacksOnOwnPiece, pieceChoices, isCancelTap, routeText } from './selection.js'
 import { gameLayout } from './gameLayout.js'
 import { useViewport, needsRotate } from './useViewport.js'
 import ThrowPanel from './ThrowPanel.jsx'
@@ -90,7 +90,8 @@ export default function GameScreen({ view, mySeat, onAction, onLeave }) {
 
   const moves = canAct ? getLegalMoves(state) : []
   // 고를 수 있는 말: 모인 결과 중 하나라도 써서 움직일 수 있는 말
-  const clickableIds = [...new Set(moves.map((m) => m.pieceId))]
+  // (말을 고른 동안에는 다른 말을 바로 고르지 않는다. 판 밖을 눌러 취소한 뒤 고른다)
+  const clickableIds = pickedPiece === null ? [...new Set(moves.map((m) => m.pieceId))] : []
   // 고른 말이 갈 수 있는 자리들 (자리마다 어떤 결과를 쓰는지 붙어 있다)
   const choices = pickedPiece === null ? [] : pieceChoices(state, moves, pickedPiece)
 
@@ -100,7 +101,7 @@ export default function GameScreen({ view, mySeat, onAction, onLeave }) {
     finishes: m.finishes,
     stacks: stacksOnOwnPiece(state, m), // 내 말 위로 가면 "업기"라고 표시
     resultLabel: RESULT_LABELS[result], // 자리 위에 "도", "걸"처럼 쓸 결과를 적는다
-    label: `${RESULT_LABELS[result]}: ${m.finishes ? '완주' : `${m.route === 'shortcut' ? '지름길로 ' : m.route === 'outer' ? '바깥길로 ' : ''}${m.to}번 칸으로 이동`}`,
+    label: `${RESULT_LABELS[result]}: ${m.finishes ? '완주' : `${routeText(m.route)}${m.to}번 칸으로 이동`}`,
   }))
 
   const act = (action) => {
@@ -114,6 +115,20 @@ export default function GameScreen({ view, mySeat, onAction, onLeave }) {
     act({ type: 'move', move: { resultIndex, pieceId, route } })
   }
 
+  // 말을 고른 동안(아직 이동을 정하기 전): 판 밖을 누르거나 Esc를 누르면 선택만 지운다. 서버에는 아무것도 보내지 않는다
+  const choosing = canAct && pickedPiece !== null
+  const cancelOnTap = (e) => {
+    if (!choosing || !isCancelTap(e.target)) return
+    e.stopPropagation() // 취소하는 누름은 다른 동작을 하지 않는다
+    setPickedPiece(null)
+  }
+  useEffect(() => {
+    if (!choosing) return
+    const onKey = (e) => e.key === 'Escape' && setPickedPiece(null)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [choosing])
+
   const isMe = state.current === mySeat
   const viewport = useViewport()
   const layout = gameLayout(viewport)
@@ -124,12 +139,12 @@ export default function GameScreen({ view, mySeat, onAction, onLeave }) {
   const waitingText = rolling ? '던지는 중…' : isMe ? '' : `${player.name}의 차례를 기다리는 중…`
 
   return (
-    <div className="game">
+    <div className="game" onClickCapture={cancelOnTap}>
       <div className="game-board" style={layout.board}>
         <Board
           state={state}
           clickablePieceIds={clickableIds}
-          selectedPieceId={pickedPiece}
+          selectedPieceId={choosing ? pickedPiece : null}
           targets={targets}
           hitRadius={Math.ceil((22 * 700) / Math.max(1, layout.board.width))}
           onPieceClick={setPickedPiece}
@@ -156,7 +171,7 @@ export default function GameScreen({ view, mySeat, onAction, onLeave }) {
         <HomeDock
           state={state}
           clickablePieceIds={clickableIds}
-          selectedPieceId={pickedPiece}
+          selectedPieceId={choosing ? pickedPiece : null}
           onPieceClick={setPickedPiece}
           size={layout.home.width}
         />
@@ -184,7 +199,6 @@ export default function GameScreen({ view, mySeat, onAction, onLeave }) {
           matSize={layout.matSize}
           buttonHeight={layout.buttonHeight}
           onThrow={() => act({ type: 'throw' })}
-          onCancel={() => setPickedPiece(null)}
           waitingText={waitingText}
         />
       </aside>

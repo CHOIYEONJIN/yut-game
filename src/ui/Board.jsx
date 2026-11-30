@@ -2,10 +2,12 @@
 // 규칙 판단은 하지 않는다. 어떤 말을 누를 수 있고 어디로 갈 수 있는지는 GameScreen이 알려 준다.
 import { POINTS } from './boardLayout.js'
 import { getGroupAt } from '../rules/game.js'
+import { AURA_COLORS } from './aura.js'
 import { boardPixels, pieceSprite, MARKS, BOARD_UNIT, BOARD_ORIGIN } from './pixelArt.js'
 
 const PIECE_PX = 6 // 말 픽셀 한 칸 = 6 (13칸 = 78, 휴대폰 화면에서 약 37px)
-const RING_R = 46 // 고를 수 있는 말과 도착 칸의 동그라미 크기
+const RING_R = 46 // 도착 칸의 동그라미 크기
+const AURA_R = 68 // 아우라 크기 (말보다 넓게 번진다)
 
 // 윷판 그림 (나무 테두리, 한지, 선, 칸). 늘 같으므로 한 번만 만들어 두고 계속 쓴다
 const BOARD_LAYER = (
@@ -42,6 +44,25 @@ export default function Board({ state, clickablePieceIds = [], selectedPieceId =
       {/* 판: 나무 테두리, 한지 바탕, 선, 칸 (픽셀 그림, pixelArt.js) */}
       {BOARD_LAYER}
 
+      {/* 아우라: 고를 수 있는 말은 은은하게 깜빡이고, 고른 말은 켜진 채로 있다. 다른 말을 가리지 않게 말보다 먼저 그린다 */}
+      <defs>
+        {AURA_COLORS.map((color, owner) => (
+          <radialGradient key={owner} id={`aura-${owner}`}>
+            <stop offset="0.62" stopColor={color} stopOpacity="1" />
+            <stop offset="0.78" stopColor={color} stopOpacity="0.45" />
+            <stop offset="0.98" stopColor={color} stopOpacity="0" />
+          </radialGradient>
+        ))}
+      </defs>
+      {Object.keys(POINTS).map((key) => {
+        const leader = getGroupAt(state, Number(key))[0]
+        if (!leader) return null
+        const selected = selectedPieceId === leader.id
+        if (!selected && !clickablePieceIds.includes(leader.id)) return null
+        const p = POINTS[key]
+        return <circle key={`aura-${key}`} className={selected ? 'aura on' : 'aura'} cx={p.x} cy={p.y} r={AURA_R} fill={`url(#aura-${leader.owner})`} />
+      })}
+
       {/* 말 (같은 칸의 내 말들은 하나로 그리고 개수를 적는다) */}
       {Object.keys(POINTS).map((key) => {
         const pos = Number(key)
@@ -50,7 +71,6 @@ export default function Board({ state, clickablePieceIds = [], selectedPieceId =
         const leader = group[0]
         const owner = state.players[leader.owner]
         const clickable = clickablePieceIds.includes(leader.id)
-        const selected = selectedPieceId === leader.id
         const p = POINTS[pos]
         // 픽셀 그림 말: 플레이어 색과 플레이어마다 다른 가운데 무늬
         const sprite = pieceSprite(owner.color, MARKS[leader.owner])
@@ -58,16 +78,13 @@ export default function Board({ state, clickablePieceIds = [], selectedPieceId =
         return (
           <g
             key={`piece-${pos}`}
-            className={`piece${clickable ? ' clickable' : ''}${selected ? ' selected' : ''}`}
+            className={`piece${clickable ? ' clickable' : ''}`}
             role={clickable ? 'button' : undefined}
             tabIndex={clickable ? 0 : undefined}
             aria-label={`${owner.name}의 말 ${group.length}개, ${pos === 0 ? '출발점' : `${pos}번 칸`}${clickable ? ', 누르면 고르기' : ''}`}
             onClick={() => clickable && onPieceClick?.(leader.id)}
             onKeyDown={clickable ? onEnter(() => onPieceClick?.(leader.id)) : undefined}
           >
-            {/* 고를 수 있거나 고른 말은 바깥에 먹색 고리를 따로 그린다.
-                말 색(특히 노랑)과 겹치지 않도록 말과 고리 사이에 틈을 둔다 */}
-            {(clickable || selected) && <circle cx={p.x} cy={p.y} r={RING_R} className="piece-halo" />}
             <g className="pixel" transform={`translate(${p.x - half} ${p.y - half}) scale(${PIECE_PX})`}>
               {sprite.pixels.map((px, n) => (
                 <rect key={n} x={px.x} y={px.y} width={px.w} height={px.h} className={px.c} fill={px.fill} />

@@ -88,3 +88,17 @@ test('플레이어 바: 이름 묶음과 상태 묶음이 나뉘어 있다 (작�
   const html = draw(<PlayerBar state={s} seats={seatsOf(2, 'away')} mySeat={0} />)
   expect(html).toMatch(/class="pl-who">.*?가나다라마바사아자차.*?\(나\)<\/span><\/span><span class="pl-meta">.*?자동.*?대기 1.*?완주 0\/4/)
 })
+
+test('출발 대기: 꺼낼 수 있으면 말 하나에만 아우라, 고르면 켜진 아우라 하나, 아니면 없음', () => {
+  const s = createGame(['가', '나'])
+  expect(count(draw(<HomeDock state={s} clickablePieceIds={[0]} size={92} />), /class="dock-aura"/g)).toBe(1)
+  const on = draw(<HomeDock state={s} selectedPieceId={0} size={92} />)
+  expect(count(on, /class="dock-aura on"/g)).toBe(1)
+  expect(count(on, /class="dock-aura"/g)).toBe(0)
+  expect(draw(<HomeDock state={s} size={92} />)).not.toContain('dock-aura')
+})
+
+test('출발 대기: 판 위의 말을 골랐을 때는 아우라가 없다', () => {
+  const s = setPiece(createGame(['가', '나']), 0, 'board', 3, [0, 3])
+  expect(draw(<HomeDock state={s} selectedPieceId={0} size={92} />)).not.toContain('dock-aura')
+})

@@ -13,8 +13,8 @@ const count = (html, re) => (html.match(re) ?? []).length
 
 test.each([
   ['throw', '윷 던지기', 1],
-  ['pick', '움직일 말을 고르세요', 0],
-  ['target', '다른 말 고르기', 1],
+  ['pick', '반짝이는 말을 누르세요', 0],
+  ['target', '갈 곳을 누르세요. 판 밖을 누르면 취소돼요', 0],
   ['wait', '민수의 차례를 기다리는 중…', 0],
 ])('%s일 때 버튼 자리에는 "%s"', (stage, text, buttons) => {
   const html = draw({ stage })

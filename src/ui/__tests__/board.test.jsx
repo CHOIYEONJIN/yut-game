@@ -49,3 +49,25 @@ test('맨 위 줄에서는 "업기" 글자가 칸 아래에 나와 잘리지 않
   const text = draw({ state: createGame(['가', '나']), targets }).match(/<text[^>]*>업기<\/text>/)[0]
   expect(Number(text.match(/ y="(-?\d+)"/)[1])).toBeGreaterThanOrEqual(0)
 })
+
+test('움직일 수 있는 말마다 아우라 하나 (업힌 묶음도 하나), 다른 말에는 없다', () => {
+  let s = setPiece(createGame(['가', '나']), 0, 'board', 5, [0, 5])
+  s = setPiece(setPiece(setPiece(s, 1, 'board', 5, [0, 5]), 2, 'board', 9, [0, 9]), 4, 'board', 12, [0, 12])
+  const html = draw({ state: s, clickablePieceIds: [0, 2] })
+  expect(count(html, /class="aura"/g)).toBe(2)
+  expect(html).not.toContain('piece-halo')
+  expect(draw({ state: s })).not.toContain('class="aura')
+})
+
+test('말을 고르면 고른 말의 아우라만 켜진 채로 남는다', () => {
+  const s = setPiece(setPiece(createGame(['가', '나']), 0, 'board', 5, [0, 5]), 1, 'board', 9, [0, 9])
+  const html = draw({ state: s, selectedPieceId: 1 })
+  expect(count(html, /class="aura on"/g)).toBe(1)
+  expect(count(html, /class="aura"/g)).toBe(0)
+})
+
+test('아우라는 모든 말보다 먼저(뒤에) 그린다', () => {
+  const s = setPiece(setPiece(createGame(['가', '나']), 4, 'board', 1, [0, 1]), 0, 'board', 9, [0, 9])
+  const html = draw({ state: s, clickablePieceIds: [0] })
+  expect(html.indexOf('class="aura"')).toBeLessThan(html.indexOf('class="piece'))
+})

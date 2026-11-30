@@ -30,3 +30,13 @@ export function pieceChoices(state, moves, pieceId) {
   }
   return [...best.values()].sort((a, b) => RESULTS[a.result] - RESULTS[b.result])
 }
+
+// 말을 고른 동안 이 자리를 누르면 선택을 취소하는지.
+// 판 밖이면 취소한다. 판 안의 빈 곳은 도착 칸을 살짝 빗나가게 눌러도 선택이 유지되게 취소하지 않는다.
+export function isCancelTap(element) {
+  return !element.closest('.game-board, .finish-spot, .leave, .rotate-notice')
+}
+
+// 화면 읽기 프로그램에 들려줄 길 이름
+const ROUTE_TEXT = { shortcut: '지름길로 ', outer: '바깥길로 ', exit: '출구 쪽으로 ', cross: '왼쪽 아래 쪽으로 ' }
+export const routeText = (route) => ROUTE_TEXT[route] ?? ''
