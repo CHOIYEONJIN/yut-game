@@ -1,15 +1,17 @@
-// 친선대전 방과 초대코드
-// 방장이 방을 만들면 초대코드가 생기고, 친구가 그 코드로 들어온다.
+// 방과 초대코드
+// 방장이 방을 만들면 초대코드가 생긴다. 공개방은 초대코드와 빠른 대전으로, 비공개방은 초대코드로만 들어온다.
+// 빠른 대전을 눌렀을 때 들어갈 공개방이 없으면 새 공개방을 만들고 누른 사람이 방장이 된다.
 // 방장은 빈자리에 컴퓨터를 넣거나 뺄 수 있다 (사람 + 컴퓨터 합쳐 4자리까지).
 // 사람과 컴퓨터를 합쳐 2명 이상이면 방장이 시작한다. 넣은 컴퓨터만큼만 자리가 생긴다.
-import { MAX_PLAYERS } from './matchmaking.js'
+
+export const MAX_PLAYERS = 4
 
 // 초대코드에 쓰는 글자 (헷갈리는 O, 0, I, 1은 뺐다)
 export const CODE_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 const CODE_LENGTH = 4
 
 export function createRooms({ startMatch, random = Math.random }) {
-  // code → { code, players: [{ playerId, name }], bots: 컴퓨터 수, started }  (players[0]이 방장)
+  // code → { code, players: [{ playerId, name }], bots: 컴퓨터 수, started, isPublic: 공개방인지 }  (players[0]이 방장)
   const rooms = new Map()
 
   // 아직 없는 새 코드를 만든다
@@ -40,10 +42,22 @@ export function createRooms({ startMatch, random = Math.random }) {
   }
 
   return {
-    create({ playerId, name }) {
+    // isPublic이 정확히 true일 때만 공개방 (이상한 값이 와서 비공개방이 열리지 않게)
+    create({ playerId, name }, { isPublic } = {}) {
       const code = newCode()
-      rooms.set(code, { code, players: [{ playerId, name }], bots: 0, started: false })
+      rooms.set(code, { code, players: [{ playerId, name }], bots: 0, started: false, isPublic: isPublic === true })
       return code
+    },
+
+    // 빠른 대전: 시작 전이고 사람 자리가 남은 공개방 중 가장 먼저 만들어진 방으로. 없으면 새 공개방의 방장이 된다.
+    // (Map은 넣은 순서대로 꺼내므로 먼저 만든 방이 먼저 나온다)
+    quick(person) {
+      for (const room of rooms.values()) {
+        if (!room.isPublic || room.started || room.players.length >= MAX_PLAYERS) continue
+        this.join(room.code, person)
+        return room.code
+      }
+      return this.create(person, { isPublic: true })
     },
 
     join(code, { playerId, name }) {
@@ -106,7 +120,7 @@ export function createRooms({ startMatch, random = Math.random }) {
     view(code) {
       const room = rooms.get(code)
       if (!room) return null
-      return { code: room.code, players: room.players.map((p) => p.name), hostIndex: 0, started: room.started, bots: room.bots }
+      return { code: room.code, players: room.players.map((p) => p.name), hostIndex: 0, started: room.started, bots: room.bots, isPublic: room.isPublic }
     },
   }
 }

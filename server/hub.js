@@ -1,7 +1,6 @@
 // 서버와 화면(소켓)을 잇는 곳
-// 사람마다 "지금 어디에 있는지"(입구/빠른대전 줄/친선대전 방/게임)를 기억하고,
-// 화면에서 온 메시지를 빠른대전 줄(matchmaking.js), 친선대전 방(rooms.js), 게임 한 판(match.js)에 전달한다.
-import { createQueue } from './matchmaking.js'
+// 사람마다 "지금 어디에 있는지"(입구/방/게임)를 기억하고,
+// 화면에서 온 메시지를 방(rooms.js), 게임 한 판(match.js)에 전달한다.
 import { createRooms } from './rooms.js'
 import { createMatch, shuffle } from './match.js'
 import { matchResults } from './results.js'
@@ -15,10 +14,10 @@ function cleanName(name) {
 
 // store: 로그인 확인·닉네임·승패 기록을 다루는 저장소 (store.js). 없으면 로그인·기록이 꺼진다
 export function createHub(io, timing = {}, store = createNullStore()) {
-  const { countdownMs, turnMs, botDelayMs, rollMs, stepMs, moveEndMs, overPauseMs, emptyGraceMs } = timing
+  const { turnMs, botDelayMs, rollMs, stepMs, moveEndMs, overPauseMs, emptyGraceMs } = timing
   // playerId → { playerId, name, socket, place, matchId, offer, userId, record }
   //   playerId: 손님은 브라우저가 정한 아이디, 로그인한 사람은 'user:<계정 id>'
-  //   place: 'entrance' | 'queue' | 'room' | 'game' (게임 화면을 보는 중) | 'away' (끊김)
+  //   place: 'entrance' | 'room' | 'game' (게임 화면을 보는 중) | 'away' (끊김)
   //   matchId: 나가지 않은 게임이 있으면 그 번호, offer: "이어하기/나가기"를 묻는 중인지
   //   userId: 로그인한 계정 id (손님은 null)
   //   record: 대기실에 보여 줄 승률 정보. 손님 { guest: true }, 로그인 { wins, losses }, 모르면 null
@@ -35,27 +34,6 @@ export function createHub(io, timing = {}, store = createNullStore()) {
 
   // 대기실 모습에 사람마다 승률 정보(records, 사람 순서와 같음)를 붙인다
   const recordsOf = (playerIds) => playerIds.map((id) => people.get(id)?.record ?? null)
-  // 빠른대전 줄: 인원마다 하나 (2인전, 3인전, 4인전)
-  const QUEUE_SIZES = [2, 3, 4]
-  const queueView = (queue) => ({ ...queue.view(), size: queue.size, records: recordsOf(queue.members()) })
-  const queues = new Map(
-    QUEUE_SIZES.map((size) => {
-      const queue = createQueue({
-        size,
-        countdownMs,
-        onUpdate: () => {
-          const view = queueView(queue)
-          queue.members().forEach((id) => emitTo(id, 'queue', view))
-        },
-        startMatch: (seats) => beginMatch(seats, null),
-      })
-      queue.size = size
-      return [size, queue]
-    }),
-  )
-  // 이 사람이 서 있는 줄 (없으면 undefined)
-  const queueOf = (playerId) => [...queues.values()].find((q) => q.has(playerId))
-
   const rooms = createRooms({ startMatch: (code, seats) => beginMatch(seats, code) })
 
   // 방 안의 모두에게 방 모습을 보낸다 (myIndex: 받는 사람이 목록의 몇 번째인지, 0이면 방장)
@@ -163,7 +141,7 @@ export function createHub(io, timing = {}, store = createNullStore()) {
       authEnabled: store.enabled,
     })
 
-  // 아무 데도 들어가 있지 않은 사람인지 (빠른대전/친선대전을 새로 시작할 수 있는지)
+  // 아무 데도 들어가 있지 않은 사람인지 (방을 만들거나 들어갈 수 있는지)
   const isFree = (person) => person.place === 'entrance' && !person.matchId && !person.offer
 
   io.on('connection', (socket) => {
@@ -233,10 +211,7 @@ export function createHub(io, timing = {}, store = createNullStore()) {
         }
         return
       }
-      if (person.place === 'queue' && queueOf(playerId)) {
-        moveTo(person, 'queue')
-        socket.emit('queue', queueView(queueOf(playerId)))
-      } else if (person.place === 'room' && rooms.codeOf(playerId)) {
+      if (person.place === 'room' && rooms.codeOf(playerId)) {
         moveTo(person, 'room')
         sendRoom(rooms.codeOf(playerId))
       } else {
@@ -256,25 +231,18 @@ export function createHub(io, timing = {}, store = createNullStore()) {
       sendMe(person)
     })
 
-    // size: 판 인원 (2, 3, 4). 이상한 값이면 4인전
-    on('queue:join', ({ size }) => {
-      const queue = queues.get(size) ?? queues.get(4)
+    // 빠른 대전: 들어갈 공개방이 없으면 새 공개방의 방장이 된다
+    on('quick:join', () => {
       if (!isFree(person)) return
-      moveTo(person, 'queue')
-      queue.join({ playerId: person.playerId, name: person.name })
-    })
-    on('queue:leave', () => {
-      if (person.place !== 'queue') return
-      queueOf(person.playerId)?.leave(person.playerId)
-      moveTo(person, 'entrance')
-    })
-    on('queue:bots', () => {
-      if (person.place === 'queue') queueOf(person.playerId)?.startWithBots(person.playerId)
+      const code = rooms.quick({ playerId: person.playerId, name: person.name })
+      moveTo(person, 'room')
+      sendRoom(code)
     })
 
-    on('room:create', () => {
+    // isPublic: 공개방(true)인지 비공개방인지
+    on('room:create', ({ isPublic }) => {
       if (!isFree(person)) return
-      const code = rooms.create({ playerId: person.playerId, name: person.name })
+      const code = rooms.create({ playerId: person.playerId, name: person.name }, { isPublic })
       moveTo(person, 'room')
       sendRoom(code)
     })
@@ -326,7 +294,6 @@ export function createHub(io, timing = {}, store = createNullStore()) {
       if (!person || socket.data.replaced || person.socket !== socket) return
       person.socket = null
       person.offer = false
-      if (person.place === 'queue') queueOf(person.playerId)?.leave(person.playerId)
       if (person.place === 'room') sendRoom(rooms.leave(person.playerId))
       const entry = matches.get(person.matchId)
       if (entry) {

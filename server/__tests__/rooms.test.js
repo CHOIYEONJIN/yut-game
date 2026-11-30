@@ -1,4 +1,4 @@
-// 친선대전 방(rooms.js) 검사
+// 방(rooms.js) 검사
 import { test, expect } from 'vitest'
 import { createRooms, CODE_LETTERS } from '../rooms.js'
 
@@ -33,7 +33,7 @@ test('코드로 들어가면 들어온 순서대로 목록에 보인다, 소문�
   const { rooms } = setup()
   const code = rooms.create(p('a'))
   expect(rooms.join(code.toLowerCase(), p('b'))).toEqual({ ok: true })
-  expect(rooms.view(code)).toEqual({ code, players: ['a', 'b'], hostIndex: 0, started: false, bots: 0 })
+  expect(rooms.view(code)).toEqual({ code, players: ['a', 'b'], hostIndex: 0, started: false, bots: 0, isPublic: false })
   expect(rooms.codeOf('b')).toBe(code)
   expect(rooms.members(code)).toEqual(['a', 'b'])
 })
@@ -79,7 +79,7 @@ test('시작 전에 방장이 나가면 다음 사람이 방장이 되고, 모�
   rooms.join(code, p('b'))
   rooms.join(code, p('c'))
   expect(rooms.leave('a')).toBe(code)
-  expect(rooms.view(code)).toEqual({ code, players: ['b', 'c'], hostIndex: 0, started: false, bots: 0 })
+  expect(rooms.view(code)).toEqual({ code, players: ['b', 'c'], hostIndex: 0, started: false, bots: 0, isPublic: false })
   rooms.leave('b')
   rooms.leave('c')
   expect(rooms.view(code)).toBe(null)
@@ -155,4 +155,77 @@ test('사람 2명 + 컴퓨터 1명이면 3명 판으로 시작한다', () => {
   rooms.addBot('a')
   rooms.start('a')
   expect(started[0].seats.map((s) => s.kind)).toEqual(['human', 'human', 'bot'])
+})
+
+// ---------- 공개방, 비공개방, 빠른 대전 ----------
+const PUBLIC = { isPublic: true }
+
+test('방은 공개라고 분명히 정했을 때만 공개방이고, 두 종류 모두 초대코드가 있다', () => {
+  const { rooms } = setup()
+  for (const [options, expected] of [[undefined, false], [{}, false], [{ isPublic: 'yes' }, false], [{ isPublic: false }, false], [PUBLIC, true]]) {
+    const code = rooms.create(p(`h${Math.random()}`), options)
+    expect(code).toMatch(/^[A-HJ-NP-Z2-9]{4}$/)
+    expect(rooms.view(code).isPublic).toBe(expected)
+  }
+})
+
+test('초대코드로는 공개방과 비공개방 모두 들어간다', () => {
+  const { rooms } = setup()
+  const open = rooms.create(p('a'), PUBLIC)
+  const secret = rooms.create(p('b'))
+  expect(rooms.join(open, p('c'))).toEqual({ ok: true })
+  expect(rooms.join(secret, p('d'))).toEqual({ ok: true })
+})
+
+test('빠른 대전: 가장 먼저 만들어진 공개방으로 들어간다', () => {
+  const { rooms } = setup()
+  const first = rooms.create(p('a'), PUBLIC)
+  rooms.create(p('b'), PUBLIC)
+  expect(rooms.quick(p('c'))).toBe(first)
+  expect(rooms.view(first).players).toEqual(['a', 'c'])
+})
+
+test('빠른 대전: 비공개방만 있으면 들어가지 않고, 새 공개방을 만들어 누른 사람이 방장이 된다', () => {
+  const { rooms } = setup()
+  const secret = rooms.create(p('a'))
+  const code = rooms.quick(p('b'))
+  expect(code).not.toBe(secret)
+  expect(rooms.view(code)).toMatchObject({ players: ['b'], hostIndex: 0, isPublic: true })
+  expect(rooms.view(secret).players).toEqual(['a'])
+  expect(rooms.addBot('b')).toBe(true) // 방장이라 컴퓨터를 넣을 수 있다
+})
+
+test('빠른 대전으로 만들어진 방에 다음 사람이 빠른 대전으로 들어온다', () => {
+  const { rooms } = setup()
+  const code = rooms.quick(p('a'))
+  expect(rooms.quick(p('b'))).toBe(code)
+})
+
+test('빠른 대전: 시작한 방과 사람이 꽉 찬 방은 건너뛴다', () => {
+  const { rooms } = setup()
+  const started = rooms.create(p('a'), PUBLIC)
+  rooms.addBot('a')
+  rooms.start('a')
+  const full = rooms.create(p('b'), PUBLIC)
+  for (const id of ['c', 'd', 'e']) rooms.join(full, p(id))
+  const open = rooms.create(p('f'), PUBLIC)
+  expect([started, full]).not.toContain(rooms.quick(p('g')))
+  expect(rooms.view(open).players).toEqual(['f', 'g'])
+})
+
+test('빠른 대전: 컴퓨터로 다 찬 공개방이면 컴퓨터가 하나 빠지고 들어간다', () => {
+  const { rooms } = setup()
+  const code = rooms.create(p('a'), PUBLIC)
+  for (let i = 0; i < 3; i++) rooms.addBot('a')
+  expect(rooms.quick(p('b'))).toBe(code)
+  expect(rooms.view(code)).toMatchObject({ players: ['a', 'b'], bots: 2 })
+})
+
+test('공개방의 방장이 나가면 다음 사람이 방장이고, 여전히 빠른 대전으로 들어올 수 있다', () => {
+  const { rooms } = setup()
+  const code = rooms.create(p('a'), PUBLIC)
+  rooms.join(code, p('b'))
+  rooms.leave('a')
+  expect(rooms.quick(p('c'))).toBe(code)
+  expect(rooms.addBot('b')).toBe(true)
 })

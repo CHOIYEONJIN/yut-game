@@ -4,7 +4,7 @@ import { io as connect } from 'socket.io-client'
 import { createServer } from '../index.js'
 import { createMemoryStore } from '../store.js'
 
-const FAST = { countdownMs: 50, turnMs: 200, botDelayMs: 10, rollMs: 10, stepMs: 0, moveEndMs: 0, overPauseMs: 0 }
+const FAST = { turnMs: 200, botDelayMs: 10, rollMs: 10, stepMs: 0, moveEndMs: 0, overPauseMs: 0 }
 let server
 const sockets = []
 
@@ -54,7 +54,7 @@ function waitFor(socket, event, pred = () => true, ms = 3000) {
 const place = (p) => (d) => d.place === p
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
-// 두 사람이 친선대전 방에서 만나 게임을 시작한다
+// 두 사람이 방 방에서 만나 게임을 시작한다
 async function friendlyGame() {
   const a = connectAs('a')
   await waitFor(a, 'where', place('entrance'))
@@ -70,21 +70,23 @@ async function friendlyGame() {
   return { a, b }
 }
 
-test('혼자 빠른대전 → 컴퓨터와 바로 하기 → game을 받고, mySeat이 내 자리를 가리킨다', async () => {
+test('혼자 빠른 대전 → 새 공개방의 방장 → 컴퓨터를 넣고 시작하면 game을 받고, mySeat이 내 자리를 가리킨다', async () => {
   const a = connectAs('a')
   await waitFor(a, 'where', place('entrance'))
-  a.emit('queue:join')
-  await waitFor(a, 'where', place('queue'))
-  expect(await waitFor(a, 'queue')).toEqual({ players: ['a'], msLeft: null, size: 4, records: [{ guest: true }] })
-  a.emit('queue:bots')
+  a.emit('quick:join')
+  await waitFor(a, 'where', place('room'))
+  expect(await waitFor(a, 'room')).toMatchObject({ players: ['a'], isPublic: true, hostIndex: 0, myIndex: 0, bots: 0, records: [{ guest: true }] })
+  a.emit('room:bot', { add: true })
+  await waitFor(a, 'room', (v) => v.bots === 1)
+  a.emit('room:start')
   await waitFor(a, 'where', place('game'))
   const game = await waitFor(a, 'game')
   // 차례 순서는 무작위라 내 자리가 몇 번째인지는 매번 다르다
   expect(game.seats[game.mySeat]).toMatchObject({ name: 'a', kind: 'human' })
-  expect(game.seats.filter((s) => s.kind === 'bot').length).toBe(3)
+  expect(game.seats.filter((s) => s.kind === 'bot').length).toBe(1)
 })
 
-test('두 사람이 친선대전 방에서 만나 시작하고, 한 사람의 던지기가 두 화면 모두에 보인다', async () => {
+test('두 사람이 방 방에서 만나 시작하고, 한 사람의 던지기가 두 화면 모두에 보인다', async () => {
   const { a, b } = await friendlyGame()
   const gameA = await waitFor(a, 'game')
   const gameB = await waitFor(b, 'game')
@@ -129,20 +131,20 @@ test('없는 초대코드로 들어가면 room:error NOT_FOUND', async () => {
   expect(await waitFor(a, 'room:error')).toEqual({ error: 'NOT_FOUND' })
 })
 
-test('같은 playerId로 새 창이 접속하면 이전 창은 replaced를 받고, 줄에서는 빠지지 않는다', async () => {
+test('같은 playerId로 새 창이 접속하면 이전 창은 replaced를 받고, 방에서는 빠지지 않는다', async () => {
   const a1 = connectAs('a')
   await waitFor(a1, 'where', place('entrance'))
-  a1.emit('queue:join')
-  await waitFor(a1, 'queue')
+  a1.emit('quick:join')
+  const { code } = await waitFor(a1, 'room')
   const a2 = connectAs('a')
   await waitFor(a1, 'replaced')
-  await waitFor(a2, 'where', place('queue'))
-  expect(await waitFor(a2, 'queue')).toEqual({ players: ['a'], msLeft: null, size: 4, records: [{ guest: true }] })
+  await waitFor(a2, 'where', place('room'))
+  expect(await waitFor(a2, 'room')).toMatchObject({ code, players: ['a'] })
   await sleep(50) // 이전 창이 끊긴 뒤에도
   const b = connectAs('b')
   await waitFor(b, 'where', place('entrance'))
-  b.emit('queue:join')
-  expect((await waitFor(b, 'queue')).players).toEqual(['a', 'b'])
+  b.emit('quick:join')
+  expect(await waitFor(b, 'room')).toMatchObject({ code, players: ['a', 'b'] })
 })
 
 test('게임 중 창을 닫았다 resume:false로 다시 오면 resume:offer, game:resume이면 game을 받는다', async () => {
@@ -157,7 +159,7 @@ test('게임 중 창을 닫았다 resume:false로 다시 오면 resume:offer, ga
   expect((await waitFor(a2, 'game')).mySeat).toBe(mySeat) // 원래 자리로 돌아온다
 })
 
-test('게임 나가기 뒤 다시 접속하면 resume:offer 없이 입구이고, 바로 빠른대전에 들어갈 수 있다', async () => {
+test('게임 나가기 뒤 다시 접속하면 resume:offer 없이 입구이고, 바로 빠른 대전에 들어갈 수 있다', async () => {
   const { a } = await friendlyGame()
   a.emit('game:leave')
   await waitFor(a, 'where', place('entrance'))
@@ -166,22 +168,22 @@ test('게임 나가기 뒤 다시 접속하면 resume:offer 없이 입구이고,
   await waitFor(a2, 'where', place('entrance'))
   await sleep(50)
   expect(a2.log.some((e) => e.event === 'resume:offer')).toBe(false)
-  a2.emit('queue:join')
-  await waitFor(a2, 'where', place('queue'))
+  a2.emit('quick:join')
+  await waitFor(a2, 'where', place('room'))
 })
 
-test('두 사람이 아무것도 안 해도 시간 초과로 컴퓨터가 끝까지 두고, 둘 다 game:over를 받은 뒤 다시 빠른대전에 들어갈 수 있다', async () => {
+test('두 사람이 아무것도 안 해도 시간 초과로 컴퓨터가 끝까지 두고, 둘 다 game:over를 받은 뒤 다시 빠른 대전에 들어갈 수 있다', async () => {
   // 이 테스트만 timing { turnMs: 2, botDelayMs: 1, rollMs: 1 }
   await server.close()
-  await startServer({ countdownMs: 50, turnMs: 2, botDelayMs: 1, rollMs: 1, stepMs: 0, moveEndMs: 0, overPauseMs: 0 })
+  await startServer({ turnMs: 2, botDelayMs: 1, rollMs: 1, stepMs: 0, moveEndMs: 0, overPauseMs: 0 })
   const { a, b } = await friendlyGame()
   const overA = await waitFor(a, 'game:over', () => true, 25000)
   const overB = await waitFor(b, 'game:over', () => true, 25000)
   expect(overA.winner).toEqual(overB.winner)
   expect(['a', 'b']).toContain(overA.winner.name)
   await waitFor(a, 'where', place('entrance'))
-  a.emit('queue:join')
-  await waitFor(a, 'where', place('queue'))
+  a.emit('quick:join')
+  await waitFor(a, 'where', place('room'))
 }, 30000)
 
 // ---------- 3단계: 로그인과 승률 ----------
@@ -199,17 +201,17 @@ test('로그인 표로 인사하면 me { loggedIn: true, nickname: null }, profi
   expect(await waitFor(a, 'me')).toEqual({ loggedIn: true, nickname: null, authEnabled: true })
   a.emit('profile:name', { name: '  연진  ' })
   expect(await waitFor(a, 'me')).toEqual({ loggedIn: true, nickname: '연진', authEnabled: true })
-  a.emit('queue:join')
-  expect((await waitFor(a, 'queue')).players).toEqual(['연진'])
+  a.emit('quick:join')
+  expect((await waitFor(a, 'room')).players).toEqual(['연진'])
 })
 
-test('가짜 표로 인사하면 손님: me { loggedIn: false }, 줄의 records에 { guest: true }', async () => {
+test('가짜 표로 인사하면 손님: me { loggedIn: false }, 방의 records에 { guest: true }', async () => {
   await startWithLogin()
   const g = connectAs('guest-1', '손님1', false, 'fake')
   expect(await waitFor(g, 'me')).toEqual({ loggedIn: false, nickname: null, authEnabled: true })
   await waitFor(g, 'where', place('entrance'))
-  g.emit('queue:join')
-  const view = await waitFor(g, 'queue')
+  g.emit('quick:join')
+  const view = await waitFor(g, 'room')
   expect(view.players).toEqual(['손님1'])
   expect(view.records).toEqual([{ guest: true }])
 })
@@ -234,7 +236,7 @@ test('같은 계정으로 다른 브라우저 두 곳에서 인사하면 이전 
   await waitFor(a2, 'where', place('entrance'))
 })
 
-// 로그인한 두 사람이 친선대전 방에서 만나 게임을 시작한다
+// 로그인한 두 사람이 방 방에서 만나 게임을 시작한다
 async function loggedInFriendlyGame() {
   const a = connectAs('browser-a', '', false, 'ta')
   await waitFor(a, 'me')
@@ -259,7 +261,7 @@ async function loggedInFriendlyGame() {
 }
 
 test('로그인한 두 사람이 한 판을 끝내면 결과가 저장되고, 다시 만든 방의 records에 1승/1패가 실려 온다', async () => {
-  const store = await startWithLogin({ countdownMs: 50, turnMs: 2, botDelayMs: 1, rollMs: 1, stepMs: 0, moveEndMs: 0, overPauseMs: 0 })
+  const store = await startWithLogin({ turnMs: 2, botDelayMs: 1, rollMs: 1, stepMs: 0, moveEndMs: 0, overPauseMs: 0 })
   const { a, b } = await loggedInFriendlyGame()
   const over = await waitFor(a, 'game:over', () => true, 25000)
   await waitFor(b, 'game:over', () => true, 25000)
@@ -276,7 +278,7 @@ test('로그인한 두 사람이 한 판을 끝내면 결과가 저장되고, �
 }, 30000)
 
 test('저장소가 결과 저장에 실패해도 두 사람 모두 game:over를 받는다', async () => {
-  const store = await startWithLogin({ countdownMs: 50, turnMs: 2, botDelayMs: 1, rollMs: 1, stepMs: 0, moveEndMs: 0, overPauseMs: 0 })
+  const store = await startWithLogin({ turnMs: 2, botDelayMs: 1, rollMs: 1, stepMs: 0, moveEndMs: 0, overPauseMs: 0 })
   store.addResults = async () => {
     throw new Error('네트워크 오류')
   }
@@ -300,36 +302,13 @@ test('인사(hello) 처리가 끝나기 전에 보낸 메시지는 무시한다 
   await new Promise((r) => a.on('connect', r))
   a.emit('hello', { playerId: 'browser-a', name: 'x', token: 'ta' })
   await sleep(60) // 아직 기록을 읽는 중
-  a.emit('queue:join')
+  a.emit('quick:join')
   await sleep(300)
-  expect(seen.some(([e, d]) => e === 'where' && d.place === 'queue')).toBe(false)
+  expect(seen.some(([e, d]) => e === 'where' && d.place === 'room')).toBe(false)
 })
 
-// ---------- 인원 고르기와 방장의 컴퓨터 넣기 ----------
-test('빠른대전 2인전: 두 사람이 2인전을 고르면 바로 둘이서만 시작한다', async () => {
-  const a = connectAs('a')
-  await waitFor(a, 'where', place('entrance'))
-  a.emit('queue:join', { size: 2 })
-  expect((await waitFor(a, 'queue')).size).toBe(2)
-  const b = connectAs('b')
-  await waitFor(b, 'where', place('entrance'))
-  b.emit('queue:join', { size: 2 })
-  const game = await waitFor(a, 'game')
-  expect(game.seats.map((s) => s.kind)).toEqual(['human', 'human'])
-})
-
-test('2인전과 4인전을 고른 사람은 서로 만나지 않는다', async () => {
-  const a = connectAs('a')
-  await waitFor(a, 'where', place('entrance'))
-  a.emit('queue:join', { size: 2 })
-  await waitFor(a, 'queue')
-  const b = connectAs('b')
-  await waitFor(b, 'where', place('entrance'))
-  b.emit('queue:join', { size: 4 })
-  expect((await waitFor(b, 'queue')).players).toEqual(['b'])
-})
-
-test('친선대전: 방장이 컴퓨터를 넣으면 방에 보이고, 혼자서도 컴퓨터와 2인전을 시작할 수 있다', async () => {
+// ---------- 방장의 컴퓨터 넣기 ----------
+test('방: 방장이 컴퓨터를 넣으면 방에 보이고, 혼자서도 컴퓨터와 2인전을 시작할 수 있다', async () => {
   const a = connectAs('a')
   await waitFor(a, 'where', place('entrance'))
   a.emit('room:create')
@@ -342,7 +321,7 @@ test('친선대전: 방장이 컴퓨터를 넣으면 방에 보이고, 혼자서
   expect(game.seats.length).toBe(2)
 })
 
-test('친선대전: 방장이 아닌 사람은 컴퓨터를 넣을 수 없다', async () => {
+test('방: 방장이 아닌 사람은 컴퓨터를 넣을 수 없다', async () => {
   const a = connectAs('a')
   await waitFor(a, 'where', place('entrance'))
   a.emit('room:create')
@@ -354,4 +333,71 @@ test('친선대전: 방장이 아닌 사람은 컴퓨터를 넣을 수 없다', 
   b.emit('room:bot', { add: true })
   await sleep(100)
   expect(a.log.some((e) => e.event === 'room' && e.data.bots > 0)).toBe(false)
+})
+
+// ---------- 로비: 방 만들기(공개/비공개), 빠른 대전, 초대코드로 입장 ----------
+async function enter(id) {
+  const s = connectAs(id)
+  await waitFor(s, 'where', place('entrance'))
+  return s
+}
+
+test('공개방: 빠른 대전으로도 초대코드로도 같은 방에 들어온다', async () => {
+  const a = await enter('a')
+  a.emit('room:create', { isPublic: true })
+  const { code, isPublic } = await waitFor(a, 'room')
+  expect(isPublic).toBe(true)
+  const b = await enter('b')
+  b.emit('quick:join')
+  expect((await waitFor(b, 'room')).code).toBe(code)
+  const c = await enter('c')
+  c.emit('room:join', { code })
+  expect((await waitFor(c, 'room')).players).toEqual(['a', 'b', 'c'])
+})
+
+test('비공개방: 빠른 대전으로는 들어오지 못하고 초대코드로만 들어온다', async () => {
+  const a = await enter('a')
+  a.emit('room:create', { isPublic: false })
+  const { code, isPublic } = await waitFor(a, 'room')
+  expect(isPublic).toBe(false)
+  const b = await enter('b')
+  b.emit('quick:join')
+  expect(await waitFor(b, 'room')).toMatchObject({ players: ['b'], isPublic: true, myIndex: 0 })
+  const c = await enter('c')
+  c.emit('room:join', { code })
+  expect((await waitFor(c, 'room')).players).toEqual(['a', 'c'])
+})
+
+test('방이나 게임에 있는 사람이 빠른 대전을 또 눌러도 아무 일도 없다', async () => {
+  const a = await enter('a')
+  a.emit('quick:join')
+  const { code } = await waitFor(a, 'room')
+  a.emit('quick:join')
+  a.emit('room:create', { isPublic: true })
+  await sleep(80)
+  expect(a.log.filter((e) => e.event === 'room').map((e) => e.data.code)).toEqual([code])
+})
+
+test('방에서 나가면 입구로 가고, 혼자 있던 공개방은 사라져 다음 빠른 대전은 새 방이 된다', async () => {
+  const a = await enter('a')
+  a.emit('quick:join')
+  const { code } = await waitFor(a, 'room')
+  a.emit('room:leave')
+  await waitFor(a, 'where', place('entrance'))
+  const b = await enter('b')
+  b.emit('quick:join')
+  const view = await waitFor(b, 'room')
+  expect(view.code).not.toBe(code)
+  expect(view.players).toEqual(['b'])
+})
+
+test('시작 전에 끊기면 방에서 빠지고, 남은 사람이 방장이 된다', async () => {
+  const a = await enter('a')
+  a.emit('quick:join')
+  await waitFor(a, 'room')
+  const b = await enter('b')
+  b.emit('quick:join')
+  await waitFor(b, 'room')
+  a.disconnect()
+  expect(await waitFor(b, 'room', (v) => v.players.length === 1)).toMatchObject({ players: ['b'], myIndex: 0 })
 })
