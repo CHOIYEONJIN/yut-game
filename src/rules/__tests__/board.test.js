@@ -31,6 +31,19 @@ test('남은 칸 수', () => {
 test('길 선택지', () => {
   expect(routeOptions(5)).toEqual(['shortcut', 'outer'])
   expect(routeOptions(10)).toEqual(['shortcut', 'outer'])
-  expect(routeOptions(22)).toEqual([null])
+  expect(routeOptions(22)).toEqual(['exit', 'cross'])
   expect(routeOptions(3)).toEqual([null])
+})
+
+test('중앙에서 출구 쪽 길', () => expect(walk(22, 5, 'exit')).toEqual({ path: [27, 28, 0], finished: true }))
+test('중앙에서 왼쪽 아래 길', () => expect(walk(22, 5, 'cross').path).toEqual([23, 24, 15, 16, 17]))
+test('중앙에서 남은 칸 수: 출구 쪽 3, 왼쪽 아래 8', () => {
+  expect(remainingSteps(22, 'exit')).toBe(3)
+  expect(remainingSteps(22, 'cross')).toBe(8)
+})
+test('중앙을 지나치기만 할 때는 길 이름과 상관없이 곧장 간다', () => {
+  for (const route of [null, 'exit', 'cross']) {
+    expect(walk(21, 3, route).path).toEqual([22, 23, 24])
+    expect(walk(26, 3, route).path).toEqual([22, 27, 28])
+  }
 })

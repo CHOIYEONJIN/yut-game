@@ -47,3 +47,9 @@ test('botStep만으로 2·3·4인 게임이 끝까지 간다 (시드 고정 100�
     expect(s.winner).not.toBe(null)
   }
 }, 30000)
+
+test('중앙에서는 빠른 출구 쪽을 고르고, 잡을 상대가 왼쪽 아래 길에 있으면 그쪽을 고른다', () => {
+  const s = withPool(setPiece(createGame(['가', '나']), 0, 'board', 22, [0, 5, 20, 21, 22]), ['gae'])
+  expect(chooseMove(s).route).toBe('exit')
+  expect(chooseMove(setPiece(s, 4, 'board', 24, [0, 24])).route).toBe('cross')
+})
