@@ -12,7 +12,8 @@
 // 던지면 네 가락이 가운데 한 묶음에서 출발해 좌우로 펼쳐지듯 날아가고,
 // 가락마다 구르기 / 재주넘기 / 미끄러지기를 하다가 서버가 정한 결과 면으로 멈춘다 (움직임 계산은 stickMotion.js)
 import { useEffect, useRef, useState } from 'react'
-import { planThrow, stickPose } from './stickMotion.js'
+import { sound, knockTimes } from './sound.js'
+import { planThrow, stickPose, landingTime } from './stickMotion.js'
 import { stickPixels } from './stickSprite.js'
 import { woodPlatePixels } from './matPixels.js'
 
@@ -44,13 +45,18 @@ export default function YutSticks({ sticks, rolling, rollKey, resultLabel, rollM
     if (!rolling) return
     // 가락마다 떨어지는 때와 멈추는 때를 정한다 (stickMotion.js의 planThrow)
     motionsRef.current = planThrow(faces.length, wobbleIndex)
+    // 가락이 바닥에 닿을 때마다 나무 부딪히는 소리
+    const knocks = knockTimes(motionsRef.current, totalMs, landingTime).map((ms) => setTimeout(() => sound.knock(), ms))
     const start = performance.now()
     let frame = requestAnimationFrame(function tick(now) {
       const ms = now - start
       setElapsed(ms)
       if (ms < totalMs) frame = requestAnimationFrame(tick)
     })
-    return () => cancelAnimationFrame(frame)
+    return () => {
+      cancelAnimationFrame(frame)
+      knocks.forEach(clearTimeout)
+    }
     // 던질 때(rollKey가 바뀔 때)만 새로 시작한다 (faces는 일부러 넣지 않음)
   }, [rolling, rollKey, rollMs, totalMs, wobbleIndex])
 

@@ -1,8 +1,9 @@
-// 오른쪽 조작부: 차례와 남은 시간 → 쓸 수 있는 결과 → 나무판 → 게이지 자리 → 큰 버튼 자리
+// 오른쪽 조작부: 차례와 남은 시간 → 쓸 수 있는 결과 → 나무판 → 게이지 막대 → 큰 버튼 자리
 // stage: 'throw'(던지기) | 'pick'(말 고르기) | 'target'(갈 곳 고르기) | 'wait'(기다림)
 // message: 규칙 안내(낙, 잡기 등). 바뀐 뒤 잠깐만 나무판 위에 보인다. messageKey가 바뀌면 같은 문구도 다시 보인다
 // sticksProps: YutSticks에 그대로 넘기는 값, matSize: 나무판 크기, buttonHeight: 버튼 높이 (px)
 import { useEffect, useState } from 'react'
+import ThrowButton from './ThrowButton.jsx'
 import YutSticks from './YutSticks.jsx'
 import { RESULT_LABELS } from '../rules/yut.js'
 import { GAUGE_H } from './gameLayout.js'
@@ -10,6 +11,7 @@ import { GAUGE_H } from './gameLayout.js'
 const MESSAGE_MS = 2000
 
 export default function ThrowPanel({ title, seconds, auto, message, messageKey, pool, stage, sticksProps, matSize, buttonHeight, onThrow, waitingText }) {
+  const [holding, setHolding] = useState(false) // 던지기 버튼을 누르고 있는지
   return (
     <>
       <div className="panel-head">
@@ -38,14 +40,19 @@ export default function ThrowPanel({ title, seconds, auto, message, messageKey, 
         </div>
       </div>
 
-      {/* 게이지 막대가 들어갈 자리 (4단계) */}
-      <div className="gauge-space" style={{ height: GAUGE_H }} />
+      {/* 게이지 막대: 누르는 동안 늘었다 줄었다 한다 (연출일 뿐 결과와 상관없다).
+          던질 수 없을 때는 숨기지만, 다른 것이 움직이지 않게 자리는 남긴다 */}
+      <div className="gauge-space" style={{ height: GAUGE_H }} aria-hidden="true">
+        {stage === 'throw' && (
+          <div className="gauge">
+            <div className={holding ? 'gauge-fill run' : 'gauge-fill'} />
+          </div>
+        )}
+      </div>
 
       <div className="action" style={{ height: buttonHeight }}>
         {stage === 'throw' && (
-          <button type="button" className="primary throw" onClick={onThrow}>
-            윷 던지기
-          </button>
+          <ThrowButton onHold={setHolding} onThrow={onThrow} />
         )}
         {stage === 'pick' && <p className="say">반짝이는 말을 누르세요</p>}
         {stage === 'target' && <p className="say">갈 곳을 누르세요. 판 밖을 누르면 취소돼요</p>}

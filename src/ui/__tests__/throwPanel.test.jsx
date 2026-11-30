@@ -50,3 +50,14 @@ test('낙으로 나간 가락은 나무판 밖에 놓인다', () => {
   const html = renderToStaticMarkup(<YutSticks sticks={sticks} rolling={false} rollKey={1} size={166} resultLabel="낙" />)
   expect(html).toContain('translate(184 60) rotate(10')
 })
+
+test('게이지 막대는 던질 수 있을 때만 버튼 바로 위에 보인다', () => {
+  const html = draw({ stage: 'throw' })
+  expect(html.match(/class="gauge"/g)).toHaveLength(1)
+  expect(html.indexOf('class="gauge"')).toBeLessThan(html.indexOf('윷 던지기'))
+  for (const stage of ['pick', 'target', 'wait']) expect(draw({ stage })).not.toContain('class="gauge"')
+})
+
+test('누르지 않았을 때 게이지는 비어 있다', () => {
+  expect(draw({ stage: 'throw' })).toContain('class="gauge-fill"')
+})

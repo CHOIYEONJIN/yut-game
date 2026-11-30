@@ -11,6 +11,8 @@ import { STEP_MS, MOVE_END_MS, moveFrames } from '../rules/motion.js'
 import { takeNext, hidePieces } from './playback.js'
 import { gameLayout } from './gameLayout.js'
 import { useViewport, needsRotate } from './useViewport.js'
+import { sound } from './sound.js'
+import TurnToast from './TurnToast.jsx'
 import ThrowPanel from './ThrowPanel.jsx'
 import HomeDock from './HomeDock.jsx'
 import FinishSpot from './FinishSpot.jsx'
@@ -22,6 +24,8 @@ import { useCountdown } from './useCountdown.js'
 const ROLL_MS = 1400
 // 말이 처음 떠나기 전의 아주 짧은 시간 (출발 칸을 그린 뒤 미끄러지기 시작하게)
 const FIRST_STEP_MS = 60
+// 말이 다음 칸에 닿는 때 (초). 이때 이동음을 낸다 (App.css의 미끄러지는 시간에 맞춤)
+const STEP_SOUND_DELAY = 0.19
 // 가끔(이 확률로) 가락 하나가 오뚜기처럼 흔들리다 넘어갈까 말까 하는 장면을 보여 준다
 // (결과가 등이면 넘어가고, 배면 버티다 돌아온다).
 // 그때는 전체 굴림 시간을 WOBBLE_MS만큼 늘린다 (화면 연출일 뿐, 결과는 서버가 이미 정했다)
@@ -71,6 +75,7 @@ export default function GameScreen({ view, mySeat, onAction, onLeave }) {
       const frames = moveFrames(move)
       const step = (i) => {
         setMoving({ ids: move.pieceIds, owner: move.owner, count: move.pieceIds.length, at: frames[i] })
+        if (i > 0) sound.step(STEP_SOUND_DELAY)
         if (i === frames.length - 1) later(() => finishWith(next), MOVE_END_MS)
         else later(() => step(i + 1), i === 0 ? FIRST_STEP_MS : STEP_MS)
       }
@@ -175,6 +180,7 @@ export default function GameScreen({ view, mySeat, onAction, onLeave }) {
           onPieceClick={setPickedPiece}
           onTargetClick={chooseTarget}
         />
+        <TurnToast current={state.current} phase={state.phase} auto={shown.auto} mySeat={mySeat} />
       </div>
 
       <button

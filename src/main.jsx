@@ -3,7 +3,10 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App.jsx'
 import VillageBackdrop from './ui/VillageBackdrop.jsx'
+import { installSoundUnlock } from './ui/sound.js'
 import './App.css'
+
+installSoundUnlock() // 화면을 한 번 누르면 효과음이 켜지게
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
