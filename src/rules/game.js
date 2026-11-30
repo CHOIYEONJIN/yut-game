@@ -30,6 +30,9 @@ export function createGame(names) {
     pool: [], // 모인 윷 결과들
     lastThrow: null, // 방금 던진 결과 (화면 표시용)
     lastSticks: null, // 방금 던진 윷가락 모양 { faces, out } (화면 표시용)
+    // 마지막 이동 (화면에서 한 칸씩 움직여 보여 주기 위해): { seq: 이동 번호, owner, pieceIds: 움직인 말들,
+    // from: 출발 칸, path: 지나간 칸들, finishes: 완주 여부, caught: 잡힌 말들 }
+    lastMove: null,
     winner: null, // 우승한 플레이어 번호
     message: '', // 화면에 보여줄 안내 문구
   }
@@ -154,6 +157,22 @@ export function applyMove(state, move) {
   const leader = next.pieces[legal.pieceId]
   const group = groupOf(next, leader)
 
+  // 이번에 지나간 칸들
+  const from = leader.status === 'home' ? START : leader.pos
+  let path
+  if (RESULTS[result] < 0) path = [legal.to] // 빽도: 온 길로 한 칸
+  else if (leader.status === 'waiting') path = [] // 완주 대기 말은 바로 판 밖으로
+  else path = walk(from, RESULTS[result], legal.route).path
+  next.lastMove = {
+    seq: (state.lastMove?.seq ?? 0) + 1,
+    owner: leader.owner,
+    pieceIds: group.map((p) => p.id),
+    from,
+    path,
+    finishes: legal.finishes,
+    caught: [],
+  }
+
   // 새 지나온 칸 기록 만들기
   let history
   if (legal.finishes) {
@@ -162,8 +181,7 @@ export function applyMove(state, move) {
     history = leader.history.slice(0, -1) // 빽도: 마지막 칸을 지운다
   } else {
     const base = leader.status === 'home' ? [START] : leader.history
-    const start = leader.status === 'home' ? START : leader.pos
-    history = [...base, ...walk(start, RESULTS[result], legal.route).path]
+    history = [...base, ...path]
   }
 
   // 묶음 전체를 옮긴다
@@ -183,6 +201,7 @@ export function applyMove(state, move) {
       (p) => p.owner !== next.current && (p.status === 'board' || p.status === 'waiting') && p.pos === legal.to,
     )
     for (const p of caught) Object.assign(p, { status: 'home', pos: null, history: [] })
+    next.lastMove.caught = caught.map((p) => p.id)
     if (caught.length > 0) next.throwsLeft += 1
 
     // 업기: 도착한 칸에 원래 있던 내 말들도 같은 상태와 지나온 칸 기록(움직인 말의 기록)을 갖게 한다
