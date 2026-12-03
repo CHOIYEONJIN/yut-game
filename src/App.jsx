@@ -10,6 +10,10 @@ import ResultScreen from './ui/ResultScreen.jsx'
 import NoticeScreen from './ui/NoticeScreen.jsx'
 import GameScreen from './ui/GameScreen.jsx'
 import YutTestScreen from './ui/YutTestScreen.jsx'
+import { isInVillage, exitToVillage } from './net/village.js'
+
+// 맵(눈꽃마을) 안에서 열렸으면 입구에 "마을로" 버튼을 단다 (주소로 바로 열면 없음)
+const onVillage = isInVillage() ? () => exitToVillage() : undefined
 
 export default function App() {
   const [identity, setIdentity] = useState(() => getIdentity())
@@ -91,6 +95,7 @@ function Online({ identity, auth }) {
       loggedIn={Boolean(me?.loggedIn)}
       onSignIn={authEnabled && me?.authEnabled ? auth.signIn : undefined}
       onSignOut={auth.signOut}
+      onVillage={onVillage}
       error={server.roomError}
       onQuick={() => send('quick:join')}
       onCreate={(isPublic) => send('room:create', { isPublic })}

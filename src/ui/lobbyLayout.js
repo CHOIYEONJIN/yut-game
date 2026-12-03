@@ -19,7 +19,8 @@ export function fitScreen({ width, height, safe = {} }) {
 const box = (left, top, width, height) => ({ left: Math.floor(left), top: Math.floor(top), width: Math.floor(width), height: Math.floor(height) })
 
 // 로비: 위에 이름과 로그인, 왼쪽에 현판과 윷판, 오른쪽에 나무 팻말 세 개
-export function lobbyLayout({ L, T, R, B }) {
+// village: 맵(눈꽃마을) 안에서 열렸으면 왼쪽 위 구석에 "마을로" 버튼 자리를 만들고 이름 팻말을 그만큼 오른쪽으로 민다
+export function lobbyLayout({ L, T, R, B }, { village = false } = {}) {
   const y = T + 54
   const area = B - y
   const bw = Math.min(330, (R - L) * 0.4)
@@ -29,8 +30,11 @@ export function lobbyLayout({ L, T, R, B }) {
   const logoW = Math.min(400, leftW)
   const logoH = Math.min(150, area * 0.38)
   const art = Math.min(220, area - logoH - 12)
+  const villageW = 92 // 대기실의 "나가기" 버튼과 같은 크기
+  const nameX = village ? L + villageW + GAP : L
   return {
-    name: box(L, T, 200, 44),
+    ...(village && { village: box(L, T, villageW, 44) }),
+    name: box(nameX, T, 200, 44),
     login: box(R - 268, T, 268, 44),
     logo: box(L + (leftW - logoW) / 2, y, logoW, logoH),
     art: box(L + (leftW - art) / 2, y + logoH + 10, art, art),

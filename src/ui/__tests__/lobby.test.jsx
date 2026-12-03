@@ -56,6 +56,28 @@ test('로비에는 버튼이 세 개다', () => {
   expect(labels(draw(<EntranceScreen name="연진" />))).toEqual(['빠른 대전', '방 만들기', '초대코드로 입장'])
 })
 
+// ---------- 맵(눈꽃마을) 안에서 열렸을 때 ----------
+test.each(VIEWS)('%i×%i: 마을로 버튼 자리도 화면 안이고 아무것과도 겹치지 않는다', (width, height, safe) => {
+  const f = fitScreen({ width, height, safe })
+  const layout = lobbyLayout(f, { village: true })
+  const boxes = Object.values(layout).flat()
+  for (const b of boxes) {
+    expect(b.left).toBeGreaterThanOrEqual(f.L)
+    expect(b.left + b.width).toBeLessThanOrEqual(f.R)
+    expect(b.top + b.height).toBeLessThanOrEqual(f.B)
+  }
+  boxes.forEach((a, i) => boxes.slice(i + 1).forEach((b) => expect(hits(a, b)).toBe(false)))
+  expect(layout.village).toMatchObject({ left: f.L, top: f.T, width: 92, height: 44 }) // 왼쪽 위 구석, 대기실 나가기와 같은 크기
+})
+
+test('마을로 돌아가는 함수가 있으면 "← 마을로" 버튼이 맨 앞에 보인다', () => {
+  expect(labels(draw(<EntranceScreen name="연진" onVillage={() => {}} />))).toEqual(['← 마을로', '빠른 대전', '방 만들기', '초대코드로 입장'])
+})
+
+test('주소로 바로 열어서 마을로 돌아가는 함수가 없으면 마을로 버튼도 없다', () => {
+  expect(draw(<EntranceScreen name="연진" />)).not.toContain('마을로')
+})
+
 test('방 만들기에서는 공개/비공개만 고르고 인원은 고르지 않는다', () => {
   const html = draw(<EntranceScreen name="연진" startMenu="create" />)
   expect(labels(html)).toEqual(['공개방', '비공개방', '뒤로'])

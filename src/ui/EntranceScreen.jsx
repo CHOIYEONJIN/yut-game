@@ -14,6 +14,7 @@ const DECO_PIECES = [[-0.38, 0.66], [-0.22, 0.38], [0.96, 0.38], [1.12, 0.66]]
 
 // onCreate(isPublic): 방 만들기, onQuick(): 빠른 대전, onJoin(code): 초대코드로 입장
 // loggedIn: 로그인했는지, onSignIn: 로그인 버튼(로그인을 쓸 수 있을 때만), onSignOut: 로그아웃
+// onVillage: 맵(눈꽃마을) 안에서 열렸을 때만 받는다. 있으면 왼쪽 위에 "← 마을로" 버튼을 놓는다
 // startMenu: 처음에 펼쳐 둘 메뉴 (null이면 버튼 세 개, 'create' 방 만들기, 'code' 초대코드로 입장)
 export default function EntranceScreen({ startMenu = null, onJoin, error, ...rest }) {
   const [menu, setMenu] = useState(startMenu)
@@ -21,7 +22,7 @@ export default function EntranceScreen({ startMenu = null, onJoin, error, ...res
   return <Lobby {...rest} creating={menu === 'create'} setMenu={setMenu} />
 }
 
-function Lobby({ name, onQuick, onCreate, loggedIn = false, onSignIn, onSignOut, creating, setMenu }) {
+function Lobby({ name, onQuick, onCreate, loggedIn = false, onSignIn, onSignOut, onVillage, creating, setMenu }) {
   // 방 만들기를 누르면 같은 자리의 팻말이 공개방/비공개방으로 바뀐다. 인원은 대기실에서 방장이 컴퓨터로 조절한다
   const items = creating
     ? [
@@ -37,9 +38,10 @@ function Lobby({ name, onQuick, onCreate, loggedIn = false, onSignIn, onSignOut,
   return (
     <Fit>
       {(fit) => {
-        const at = lobbyLayout(fit)
+        const at = lobbyLayout(fit, { village: Boolean(onVillage) })
         return (
           <>
+            {onVillage && <PlankButton box={at.village} tone="night" label="← 마을로" onClick={onVillage} />}
             <Plank box={at.name} tone="night" snow={false} className="name-plate">
               <PieceIcon color={PLAYER_COLORS[0]} owner={0} size={26} />
               <span className="name-text">
