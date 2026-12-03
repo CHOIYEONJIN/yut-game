@@ -6,9 +6,15 @@ import VillageBackdrop from './ui/VillageBackdrop.jsx'
 import Stage from './ui/Stage.jsx'
 import { installFullscreen } from './ui/fullscreen.js'
 import { installSoundUnlock } from './ui/sound.js'
+import { isInVillage, askOrientation } from './net/village.js'
 import './App.css'
 
-installFullscreen() // 휴대폰에서 처음 누를 때 전체화면으로
+if (isInVillage()) {
+  // 맵(눈꽃마을) 안의 창은 전체화면·화면 방향을 스스로 못 바꾼다. 맵에게 가로로 바꿔 달라고 부탁한다
+  askOrientation('landscape')
+} else {
+  installFullscreen() // 휴대폰에서 처음 누를 때 전체화면으로
+}
 installSoundUnlock() // 화면을 한 번 누르면 효과음이 켜지게
 
 createRoot(document.getElementById('root')).render(
