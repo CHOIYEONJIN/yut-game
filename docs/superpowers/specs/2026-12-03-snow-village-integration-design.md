@@ -3,7 +3,7 @@
 날짜: 2026-12-03
 관련 저장소:
 - 맵: https://github.com/Snowy-NewYear/snow-village (배포: https://snowy-newyear.github.io/snow-village/)
-- 윷놀이: 이 저장소 (`CHOIYEONJIN/yut-game`, 팀 공간으로 옮길 예정)
+- 윷놀이: 이 저장소 https://github.com/Snowy-NewYear/yut-game (배포: https://snowy-newyear.github.io/yut-game/)
 - 연날리기·전: `noranm/happynewyear` (팀 공간으로 옮길 예정)
 
 ## 1. 왜 하는가
@@ -44,7 +44,7 @@
 - 아이폰 사파리는 웹페이지 전체화면이 없다. "홈 화면에 추가"하면 앱처럼 전체화면으로 열린다.
 - 윷놀이 서버는 이미 Render에 올라가 있다: `https://yut-game-6c3y.onrender.com` (저장소 변수 `VITE_SERVER_URL`). Render 무료 서버는 쉬다가 첫 접속 때 30초~1분 걸릴 수 있다.
 - 로그인 정보(Supabase 로그인 표)는 **사이트 주소별로** 브라우저에 저장된다. 맵과 윷놀이가 같은 주소(`snowy-newyear.github.io`)에 있어야 윷놀이가 맵의 로그인을 그대로 쓴다. → **윷놀이 저장소를 팀 공간으로 옮기는 것이 로그인 단계의 전제 조건이다.**
-- 서버는 `ALLOWED_ORIGIN` 환경변수 **하나**로 접속을 허락할 사이트 주소를 정한다. 맵(`snowy-newyear.github.io`)에서도 접속해야 하므로 바꿔야 한다.
+- 서버는 `ALLOWED_ORIGIN` 환경변수 **하나**로 접속을 허락할 사이트 주소를 정한다. 맵과 윷놀이가 모두 `snowy-newyear.github.io`에 있으므로 이 값 하나로 충분하다(2026-12-03에 Render에서 바꿈).
 
 ## 4. 검토한 방법
 
@@ -88,7 +88,7 @@
 ### 5-3. 서버
 - 지금 Render에 있는 윷놀이 서버를 그대로 쓴다.
 - socket.io의 **별도 칸(namespace) `/village`**에 마을 기능을 넣는다. 윷놀이 코드(`server/hub.js` 등)는 건드리지 않는다. 새 파일 `server/village.js`.
-- 접속 허락 주소를 여러 개 받을 수 있게 한다: `ALLOWED_ORIGIN`에 쉼표로 여러 주소(예: `https://choiyeonjin.github.io,https://snowy-newyear.github.io`). Render 환경변수도 바꾼다.
+- 접속 허락 주소는 `https://snowy-newyear.github.io` 하나로 이미 바꿨다. 코드 수정은 필요 없다.
 
 ### 5-4. 마을 멀티플레이
 **채널**
@@ -153,19 +153,20 @@
 - 이미 5자보다 긴 계정 닉네임은 다음에 들어올 때 닉네임을 다시 정하게 한다. 손님은 저장된 이름이 5자보다 길면 다시 정하게 한다.
 
 **설정**
-- Supabase **Authentication → URL Configuration**: 새 주소(`https://snowy-newyear.github.io/snow-village/`, 옮긴 윷놀이 주소)를 Redirect URLs에 추가하고 Site URL을 맵 주소로 바꾼다.
-- 카카오 개발자 콘솔: 플랫폼(Web) 사이트 도메인에 `https://snowy-newyear.github.io` 추가. 구글은 Supabase 콜백 주소를 쓰므로 바꿀 것이 없다(만약 승인된 자바스크립트 원본을 쓰면 추가).
+- Supabase **Authentication → URL Configuration**: Site URL은 맵 주소, Redirect URLs에 맵·윷놀이 새 주소 (2026-12-03에 바꿈).
+- 카카오·구글은 Supabase 콜백 주소만 쓰므로 바꿀 것이 없다.
 
 ## 6. 진행 순서
 
 한 단계씩, 단계마다 동작을 확인하고 커밋한다.
 
-0. (진행 중) 팀 공간 `Snowy-NewYear`에 저장소 모으기, 팀원 초대. **윷놀이 저장소 옮기기는 3단계 전에 끝나야 한다.**
+0. 팀 공간 `Snowy-NewYear`에 저장소 모으기
+   - 완료(2026-12-03): 맵 `snow-village` 생성·배포, 윷놀이 `yut-game` 옮김·배포, Render 허락 주소와 Supabase 주소 변경, 새 주소에서 서버 접속·카카오 로그인 확인
+   - 남음: 팀원 초대, `happynewyear` 옮기기 (noranm)
 1. **맵 전체화면·방향 + 윷놀이 포탈 연결**: 맵의 `fullscreen.js`·manifest, iframe 허용, 윷놀이의 맵 안 동작(방향 신호, 돌아가기 버튼, 아이폰 안내), `games.js` 등록
-2. **서버 준비**: 접속 허락 주소 여러 개, Render 환경변수 바꾸기
-3. **맵 입구 로그인 + 닉네임 5글자**: `login.js`, 윷놀이 로그인 버튼 숨기기, 닉네임 제한 바꾸기, Supabase·카카오 설정
-4. **서버 마을 기능**: `server/village.js`, 채널 20명, 신호 처리, 로그인 표 확인, 테스트
-5. **맵 접속 코드**: `village-net.js` + 맵에 줄 추가 (맵 담당과 함께)
+2. **맵 입구 로그인 + 닉네임 5글자**: `login.js`, 윷놀이 로그인 버튼 숨기기, 닉네임 제한 바꾸기
+3. **서버 마을 기능**: `server/village.js`, 채널 20명, 신호 처리, 로그인 표 확인, 테스트
+4. **맵 접속 코드**: `village-net.js` + 맵에 줄 추가 (맵 담당과 함께)
 
 ## 7. 만드는 사람에게 맡긴 것
 

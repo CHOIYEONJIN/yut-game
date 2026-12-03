@@ -37,8 +37,8 @@
 ## 4. 로그인 뒤 돌아올 주소 등록
 
 **Authentication** → **URL Configuration**
-- Site URL: `https://choiyeonjin.github.io/yut-game/`
-- Redirect URLs에 두 개 추가: `https://choiyeonjin.github.io/yut-game/`, `http://localhost:5173/`
+- Site URL: `https://snowy-newyear.github.io/yut-game/`
+- Redirect URLs에 두 개 추가: `https://snowy-newyear.github.io/yut-game/`, `http://localhost:5173/`
 
 그리고 **Authentication** → **Sign In / Providers** → **Kakao**를 펼치면 보이는
 **Callback URL** (`https://abcd1234.supabase.co/auth/v1/callback` 모양)을 복사해 둡니다. 카카오·구글 둘 다에 씁니다.

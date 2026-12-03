@@ -1,6 +1,6 @@
 // 윷놀이 게임 서버 시작점
 // 실행: npm run server  (주소 http://localhost:3001)
-// 환경변수: PORT(포트 번호), ALLOWED_ORIGIN(접속을 허락할 화면 주소, 예: https://choiyeonjin.github.io)
+// 환경변수: PORT(포트 번호), ALLOWED_ORIGIN(접속을 허락할 화면 주소, 예: https://snowy-newyear.github.io)
 //          SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (둘 다 있으면 로그인·승률 기록이 켜진다)
 import http from 'node:http'
 import { pathToFileURL } from 'node:url'

@@ -6,7 +6,7 @@
 - **빠른 대전**: 먼저 만들어진 공개방으로 바로 입장. 들어갈 공개방이 없으면 새 공개방의 방장이 됨
 - **초대코드로 입장**: 친구가 알려 준 코드로 입장 (공개방, 비공개방 모두)
 
-**바로 플레이:** https://choiyeonjin.github.io/yut-game/
+**바로 플레이:** https://snowy-newyear.github.io/yut-game/
 
 ## 규칙 요약
 
@@ -60,7 +60,7 @@ npm run dev
 
 - 화면이 접속할 서버 주소는 빌드할 때 `VITE_SERVER_URL`로 정합니다.
   GitHub에서는 저장소 Settings → Secrets and variables → Actions → Variables에 `VITE_SERVER_URL`을 넣습니다.
-- 서버는 환경변수 `PORT`(포트)와 `ALLOWED_ORIGIN`(접속을 허락할 화면 주소, 예: `https://choiyeonjin.github.io`)을 씁니다.
+- 서버는 환경변수 `PORT`(포트)와 `ALLOWED_ORIGIN`(접속을 허락할 화면 주소, 예: `https://snowy-newyear.github.io`)을 씁니다.
 
 ## 로그인과 승률 (3단계)
 
